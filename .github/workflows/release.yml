@@ -1,0 +1,76 @@
+# Builds the Arch package from main and publishes it as a release. Started by
+# hand with the "Run workflow" button, nothing is released on a push.
+#
+# The version is the Faugus version in meson.build plus a number of our own:
+# 2.7.2.1, 2.7.2.2, then 2.8.0.1 once Faugus 2.8.0 is merged. The number is
+# worked out from the tags, so there is none to bump by hand. The tags start
+# with a v, which keeps them apart from the ones Faugus makes.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  arch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    timeout-minutes: 20
+    steps:
+      # git comes before the checkout, which has no history or tags without it
+      - name: build tools
+        timeout-minutes: 10
+        run: pacman -Syu --noconfirm --needed git github-cli meson gettext
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # makepkg refuses to run as root
+      - name: build user
+        run: |
+          useradd -m builder
+          chown -R builder: .
+          git config --system --add safe.directory '*'
+
+      - name: version and notes
+        run: |
+          if [ -n "$(git tag --points-at HEAD 'v*')" ]; then
+            echo "::error::This commit is already released as $(git tag --points-at HEAD 'v*')."
+            exit 1
+          fi
+          faugus=$(sed -n "s/^  version: '\(.*\)',/\1/p" meson.build)
+          newest=$(git tag --list "v$faugus.*" --sort=-v:refname | head -n 1)
+          number=${newest##*.}
+          version=$faugus.$((${number:-0} + 1))
+          previous=$(git describe --tags --match 'v*' --abbrev=0 2>/dev/null || true)
+          {
+            echo "Based on Faugus $faugus."
+            echo
+            git log "${previous:+$previous..}HEAD" --no-merges --author=Synaelle --format='- %s'
+          } > /tmp/notes.md
+          cat /tmp/notes.md
+          git tag "v$version"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      # --nodeps: the app's own dependencies are only needed to run it
+      - name: package
+        run: runuser -u builder -- makepkg -D packaging/arch --nodeps --noconfirm
+
+      - name: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" "packaging/arch/synaelle-launcher-$VERSION-1-any.pkg.tar.zst" \
+            --target "$GITHUB_SHA" --title "$VERSION" --notes-file /tmp/notes.md

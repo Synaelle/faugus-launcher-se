@@ -16,11 +16,10 @@ conflicts=('faugus-launcher')
 source=("${pkgname}::git+file://$(git rev-parse --show-toplevel)")
 sha256sums=('SKIP')
 
+# 2.7.2.1 for a release, 2.7.2.1.r5.gabcdef12 for the fifth commit after it
 pkgver() {
     cd "${pkgname}"
-    local version
-    version=$(sed -n "s/^  version: '\(.*\)',/\1/p" meson.build)
-    echo "${version}.r$(git rev-list --count HEAD).g$(git rev-parse --short HEAD)"
+    git describe --tags --match 'v*' --abbrev=8 | sed 's/^v//; s/-\([0-9]*\)-g/.r\1.g/'
 }
 
 build() {
