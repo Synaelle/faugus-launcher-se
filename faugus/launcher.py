@@ -8170,8 +8170,8 @@ class Settings(Gtk.Box):
         about_summary.set_margin_top(6)
         about_links = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10, halign=Gtk.Align.CENTER)
         about_links.set_margin_top(18)
-        about_links.append(link_button("GitHub", "https://github.com/Faugus/faugus-launcher"))
-        about_links.append(link_button(_("Report a Bug"), "https://github.com/Faugus/faugus-launcher/issues"))
+        about_links.append(link_button("GitHub", "https://github.com/Synaelle/synaelle-launcher"))
+        about_links.append(link_button(_("Report a Bug"), "https://github.com/Synaelle/synaelle-launcher/issues"))
         about_links.append(link_button("Discord", "https://discord.gg/WMYtXdkDy9"))
         grid_page_about = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
         for widget in (about_icon, about_title, label_version, about_summary, about_links):
