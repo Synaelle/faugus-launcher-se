@@ -27,6 +27,7 @@ from faugus.config_manager import *
 from faugus.utils import *
 from faugus.steam_setup import *
 from faugus.ea_fix import *
+from faugus.folders import FoldersMixin
 from faugus.core import github_api_headers, update_games_json, version_key
 from faugus.main_screen_nav import adjust_widget_value, carousel_move_coalesced, focus_bottom_bar_by_column, focus_flowbox_child, focus_top_bar, navigate_focus
 from faugus.tray_only import spawn as tray_only_spawn
@@ -228,7 +229,7 @@ def umu_tool_command(tool, runner=None, prefix=None, log_dir=None):
     return " ".join(parts)
 
 
-class Main(Gtk.ApplicationWindow, HiDpiMixin):
+class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
     _background_dirty = False
     _background_time = 0
     _background_source = None
@@ -897,7 +898,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
                 if game.gameid in installed - previous:
                     self.extract_store_icon(game)
 
-        for child in widget_children(self.flowbox):
+        for child in self.game_children():
             if game_store(child.game):
                 self.update_game_visual(child)
 
@@ -928,7 +929,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         return False
 
     def refresh_placeholder_covers(self):
-        for child in widget_children(self.flowbox):
+        for child in self.game_children():
             game = child.game
             if not os.path.isfile(game.cover):
                 self.update_game_visual(child)
@@ -1674,7 +1675,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         def do_select():
             attempts["n"] += 1
 
-            for child in widget_children(self.flowbox):
+            for child in self.game_children():
                 if child.get_child_visible() and child.game.title == title:
                     self._focus_flowbox_child(child)
                     return False
@@ -1691,6 +1692,8 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
 
     def on_flowbox_keyval_tracker(self, controller, keyval, keycode, state):
         self._last_flowbox_keyval = keyval
+        if self.on_folder_key(keyval):
+            return True
         if self.interface_mode == "List" and keyval in (Gdk.KEY_Left, Gdk.KEY_Right):
             return True
         return False
@@ -1910,11 +1913,14 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
 
             def on_drag_begin(source, drag):
                 fb_child = source.get_widget()
-                source.set_icon(Gdk.Paintable.new_empty(1, 1), 0, 0)
+                if self.interface_mode != "List" or self.current_sort_id == "custom" or self.folders_flattened():
+                    source.set_icon(Gdk.Paintable.new_empty(1, 1), 0, 0)
+                self.begin_folder_drag(drag, fb_child)
                 self.begin_flowbox_reorder(fb_child)
 
             def on_drag_end(source, drag, delete_data):
                 self.finish_flowbox_reorder()
+                self.finish_folder_drag()
 
             drag_source = Gtk.DragSource()
             drag_source.set_actions(Gdk.DragAction.MOVE)
@@ -1940,6 +1946,10 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         def sort_games(child1, child2, user_data):
             self.lazy_images.geometry = None
             self.lazy_images.schedule(restart=False)
+            if self.interface_mode == "List":
+                order = self.compare_folders(child1, child2)
+                if order or child1.game is None:
+                    return order
             g1 = child1.game
             g2 = child2.game
 
@@ -1967,12 +1977,15 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         def filter_games(child, user_data):
             self.lazy_images.geometry = None
             self.lazy_images.schedule(restart=False)
+            if self.interface_mode == "List":
+                return self.folder_row_visible(child)
             return self.game_matches_filter(child.game, self.entry_search.get_text().lower())
 
         self.flowbox.set_sort_func(sort_games, None)
         self.flowbox.set_filter_func(filter_games, None)
         scroll_box.set_child(self.flowbox)
         scroll_box.get_child().set_scroll_to_focus(False)
+        self.setup_folders()
         self.smooth_scroll = SmoothScroll(self, scroll_box, self.flowbox)
 
         bottom_bar_key_controller = Gtk.EventControllerKey()
@@ -2258,7 +2271,8 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         if self.current_sort_id != "custom":
             return
         children = sorted(
-            (child for child in widget_children(self.flowbox) if child.get_child_visible() and child.get_visible()),
+            (child for child in self.game_children() if child.get_child_visible() and child.get_visible()
+             and self.game_folder(child.game) == self.game_folder(source_child.game)),
             key=lambda child: child.get_index(),
         )
         rects = []
@@ -2302,8 +2316,11 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         child.reorder_clear_id = GLib.timeout_add(300, clear)
 
     def on_reorder_motion(self, target, x, y):
+        if self._folder_drag is not None:
+            self.update_folder_drag(x, y)
         if self._flowbox_reorder is not None:
             self.update_flowbox_reorder(x, y)
+        if self._folder_drag is not None or self._flowbox_reorder is not None:
             return Gdk.DragAction.MOVE
         if getattr(self, "_carousel_reorder", None) is not None:
             self.update_carousel_reorder(self.power_overlay, x, y)
@@ -2311,7 +2328,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         return 0
 
     def on_reorder_drop(self, target, value, x, y):
-        for drag in (self._flowbox_reorder, getattr(self, "_carousel_reorder", None)):
+        for drag in (self._folder_drag, self._flowbox_reorder, getattr(self, "_carousel_reorder", None)):
             if drag is not None:
                 drag["dropped"] = True
         return True
@@ -2368,9 +2385,10 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         if drag is None:
             return
         children = drag["children"]
-        moved = drag["dropped"] and drag["target"] != drag["source"]
+        filed = self._folder_drag is not None and self._folder_drag["drop"] is not None
+        moved = drag["dropped"] and not filed and drag["target"] != drag["source"]
         if moved:
-            ordered = [child.game.gameid for child in sorted(widget_children(self.flowbox), key=lambda child: child.get_index())]
+            ordered = [child.game.gameid for child in sorted(self.game_children(), key=lambda child: child.get_index())]
             self.save_custom_order(ordered, children[drag["source"]].game.gameid, children[drag["target"]].game.gameid, drag["target"] > drag["source"])
         for child in children:
             if child is not children[drag["source"]]:
@@ -3014,7 +3032,10 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
             self.render_carousel()
             return
 
-        self.flowbox.invalidate_filter()
+        if self.interface_mode == "List":
+            self.refresh_folders()
+        else:
+            self.flowbox.invalidate_filter()
         self.select_first_visible_child()
 
     def on_manage_categories_clicked(self, widget):
@@ -3120,6 +3141,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
 
     def _save_categories(self, categories):
         save_json_file(list(categories), CATEGORIES_FILE)
+        self.sync_folder_rows()
 
     def _get_current_categories(self):
         return [cat.strip() for cat in load_json_file(CATEGORIES_FILE, default=[]) if cat.strip()]
@@ -4123,7 +4145,10 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
             actions_section.append(_("Duplicate"), "win.context-duplicate")
 
         actions_section.append(hide_label, "win.context-hide")
-        actions_section.append_submenu(_("Category"), category_menu)
+        if self.interface_mode == "List":
+            self.append_folder_items(actions_section, game)
+        else:
+            actions_section.append_submenu(_("Category"), category_menu)
 
         actions_section.append(_("Open game location"), "win.context-game-location")
 
@@ -4220,6 +4245,10 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
             item = selected[0] if selected else None
 
         if not item:
+            return
+
+        if item.game is None:
+            self.on_folder_right_click(item)
             return
 
         self.flowbox.emit('child-activated', item)
@@ -4974,7 +5003,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
             self.apply_labels_visibility()
 
         if "platform_icons_enabled" in changed:
-            for child in self.flowbox:
+            for child in self.game_children():
                 child.platform_badge.set_visible(self.platform_icons_enabled)
             for slot in getattr(self, "carousel_slots", []):
                 slot["platform_badge"].set_visible(self.platform_icons_enabled and slot["gameid"] is not None)
@@ -5434,7 +5463,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
 
         self.flowbox.unselect_all()
 
-        child_to_select = next((c for c in widget_children(self.flowbox) if c.get_child_visible() and c.game.gameid == selected_gameid), None)
+        child_to_select = next((c for c in self.game_children() if c.get_child_visible() and c.game.gameid == selected_gameid), None)
         if child_to_select is None:
             child_to_select = self.first_visible_child()
         if child_to_select is not None:
@@ -5681,7 +5710,9 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
             return
 
         self.flowbox.select_child(current_item)
-        if n_press == 2:
+        if current_item.game is None:
+            self.toggle_folder(current_item.folder)
+        elif n_press == 2:
             self.on_item_double_click(current_item)
 
     def on_item_double_click(self, item):
@@ -5867,6 +5898,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
             w = w.get_parent()
 
         self.flowbox.remove_all()
+        self.sync_folder_rows()
         self.populate_flowbox_incremental()
 
     def populate_flowbox_incremental(self, batch_size=8):
@@ -6047,17 +6079,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         if self.interface_mode in ("Covers", "Carousel"):
             overlay = self.new_cover_overlay(hbox)
         else:
-            overlay = Gtk.Overlay()
-            deco_entry = GObject.new(Gtk.Box, css_name="entry")
-            deco_entry.set_can_target(False)
-            deco_entry.set_focusable(False)
-            deco_entry.set_hexpand(True)
-            deco_entry.set_vexpand(True)
-            deco_entry.add_css_class("game")
-            deco_entry.add_css_class("list-row-entry")
-            overlay.set_child(deco_entry)
-            overlay.add_overlay(hbox)
-            overlay.set_measure_overlay(hbox, True)
+            overlay = self.new_list_row_overlay(hbox)
         if self.interface_mode != "List":
             overlay.add_overlay(child.platform_badge)
         if self.interface_mode == "Grid":
@@ -6072,6 +6094,20 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
             self.make_targetable_up_to(child.play_badge, child)
         self.flowbox.append(child)
         self.setup_dnd_for_widget(child)
+
+    def new_list_row_overlay(self, content):
+        overlay = Gtk.Overlay()
+        deco_entry = GObject.new(Gtk.Box, css_name="entry")
+        deco_entry.set_can_target(False)
+        deco_entry.set_focusable(False)
+        deco_entry.set_hexpand(True)
+        deco_entry.set_vexpand(True)
+        deco_entry.add_css_class("game")
+        deco_entry.add_css_class("list-row-entry")
+        overlay.set_child(deco_entry)
+        overlay.add_overlay(content)
+        overlay.set_measure_overlay(content, True)
+        return overlay
 
     def update_game_visual(self, flowbox_child):
         game = flowbox_child.game
@@ -6164,6 +6200,8 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         self.cover_textures.trim(window_paths, 40)
 
     def load_child_image(self, child):
+        if child.game is None:
+            return
         if self.interface_mode == "Covers":
             width, height = self.cover_dimensions(self.cover_size)
             self.set_cover_async(child.cover, child.game, width, height)
@@ -6182,7 +6220,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
             keep = {child.game.cover for child in near}
             self.cover_textures.trim(keep, len(keep) if tight else len(keep) * 2 + 64)
         else:
-            keep = {self.icon_path(child.game) for child in near}
+            keep = {self.icon_path(child.game) for child in near if child.game is not None}
             self.icon_textures.trim(keep, len(keep) if tight else len(keep) * 2 + 64)
 
     def get_cover_placeholder(self, width, height):
@@ -6242,7 +6280,10 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
             self._carousel_search_source = GLib.timeout_add(150, fire)
             return
 
-        self.flowbox.invalidate_filter()
+        if self.interface_mode == "List":
+            self.refresh_folders()
+        else:
+            self.flowbox.invalidate_filter()
 
         self.select_first_visible_child()
         self.update_overview_panel()
