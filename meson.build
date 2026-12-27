@@ -1,5 +1,5 @@
 project(
-  'synaelle-launcher',
+  'faugus-launcher',
   version: '2.7.2',
   meson_version: '>=1.2.0',
   license: 'MIT',

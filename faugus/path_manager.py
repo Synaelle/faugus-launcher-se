@@ -78,7 +78,9 @@ class PathManager:
         source_path = os.path.join(FAUGUS_SOURCE_ROOT, 'assets', filename)
         if os.path.exists(source_path):
             return source_path
-        return PathManager.system_data('synaelle-launcher', filename)
+        # the meson project keeps the Faugus name: it sits beside the version line,
+        # and renaming it made every Faugus release a merge conflict
+        return PathManager.system_data('faugus-launcher', filename)
 
     @staticmethod
     def get_icon(icon_name):
