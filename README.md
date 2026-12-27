@@ -13,13 +13,17 @@ Everything else comes from Faugus, up to 26 December 2026.
 
 ## Installation on Arch
 
+Download the package from the [latest release](https://github.com/Synaelle/synaelle-launcher/releases/latest), then install it with pacman.
+
 ```bash
-git clone https://github.com/Synaelle/synaelle-launcher.git
-cd synaelle-launcher/packaging/arch
-makepkg -si
+sudo pacman -U synaelle-launcher-*.pkg.tar.zst
 ```
 
 This replaces the `faugus-launcher` package if it is installed.
+
+## Versions
+
+The first three numbers are the Faugus version a release is based on, and the last one counts the releases made here. 2.7.2.1 is the first release based on Faugus 2.7.2.
 
 ## Credits
 
