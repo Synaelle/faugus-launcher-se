@@ -971,7 +971,7 @@ class BackupWindow(Gtk.Box):
         free_bytes = get_free_space_bytes(expand_path(dest_dir))
         if free_bytes is not None and needed_bytes > free_bytes:
             send_desktop_notification(
-                "Faugus",
+                "Synaelle Launcher",
                 _("Backup failed: not enough disk space ({} needed, {} available).").format(
                     format_size(needed_bytes), format_size(free_bytes)),
             )

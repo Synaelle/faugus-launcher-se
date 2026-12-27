@@ -24,7 +24,7 @@ from faugus.language_config import *
 from faugus.core import github_api_headers
 from faugus.utils import widget_children, run_in_background, idle_add_while_open, IdComboBox, set_button_progress, clear_button_progress
 
-GLib.set_prgname("io.github.Faugus.faugus-launcher")
+GLib.set_prgname("io.github.Synaelle.synaelle-launcher")
 
 _ = setup_gettext('faugus-launcher')
 

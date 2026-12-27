@@ -219,9 +219,9 @@ class TrayIcon:
         if prop_name == "Category":
             return GLib.Variant("s", "ApplicationStatus")
         if prop_name == "Id":
-            return GLib.Variant("s", "faugus-launcher")
+            return GLib.Variant("s", "synaelle-launcher")
         if prop_name == "Title":
-            return GLib.Variant("s", "Faugus")
+            return GLib.Variant("s", "Synaelle Launcher")
         if prop_name == "Status":
             return GLib.Variant("s", "Active")
         if prop_name == "WindowId":
@@ -236,7 +236,7 @@ class TrayIcon:
         if prop_name == "Menu":
             return GLib.Variant("o", MENU_PATH)
         if prop_name == "ToolTip":
-            return GLib.Variant("(sa(iiay)ss)", ("", [], "Faugus", ""))
+            return GLib.Variant("(sa(iiay)ss)", ("", [], "Synaelle Launcher", ""))
         return None
 
     def on_item_method_call(self, connection, sender, path, interface, method, params, invocation):

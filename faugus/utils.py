@@ -1204,7 +1204,7 @@ def load_text_progressively(path, text_view, is_open, on_loaded):
 
 def build_desktop_file_content(title, exec_args, icon_path, working_directory, wm_class=None):
     if IS_FLATPAK:
-        exec_line = f'Exec=flatpak run --command={LAUNCHER_PATH} io.github.Faugus.faugus-launcher {LAUNCHER_MODULE_ARGS}{exec_args}\n'
+        exec_line = f'Exec=flatpak run --command={LAUNCHER_PATH} io.github.Synaelle.synaelle-launcher {LAUNCHER_MODULE_ARGS}{exec_args}\n'
     else:
         exec_line = f'Exec={LAUNCHER_PATH} {LAUNCHER_MODULE_ARGS}{exec_args}\n'
 
@@ -1680,7 +1680,7 @@ def on_treeview_query_tooltip(widget, x, y, keyboard_mode, tooltip, store):
     return False
 
 
-FLATPAK_APP_ID = "io.github.Faugus.faugus-launcher"
+FLATPAK_APP_ID = "io.github.Synaelle.synaelle-launcher"
 STEAM_FLATPAK_ID = "com.valvesoftware.Steam"
 MANGOHUD_EXTENSION = "org.freedesktop.Platform.VulkanLayer.MangoHud//26.08"
 
@@ -1710,8 +1710,8 @@ def steam_setup_commands():
         flatpak_command("override", FLATPAK_APP_ID, f"--filesystem=~/.var/app/{STEAM_FLATPAK_ID}/"),
         flatpak_command("override", FLATPAK_APP_ID, "--talk-name=org.freedesktop.Flatpak"),
         flatpak_command("override", STEAM_FLATPAK_ID, "--talk-name=org.freedesktop.Flatpak"),
-        flatpak_command("override", STEAM_FLATPAK_ID, f"--filesystem=~/.var/app/{FLATPAK_APP_ID}/config/faugus-launcher/"),
-        flatpak_command("override", STEAM_FLATPAK_ID, "--filesystem=~/.config/faugus-launcher/"),
+        flatpak_command("override", STEAM_FLATPAK_ID, f"--filesystem=~/.var/app/{FLATPAK_APP_ID}/config/synaelle-launcher/"),
+        flatpak_command("override", STEAM_FLATPAK_ID, "--filesystem=~/.config/synaelle-launcher/"),
     ]
 
 
@@ -3831,7 +3831,7 @@ class FaugusSplash(HiDpiMixin):
         load_frame_css()
 
         self.pulse_source = None
-        self.window = Gtk.Window(title="Faugus")
+        self.window = Gtk.Window(title="Synaelle Launcher")
         self.window.set_decorated(False)
         self.window.set_resizable(False)
         self.window.set_default_size(280, 10)
@@ -3936,7 +3936,7 @@ class FaugusDonate(HiDpiMixin):
         load_frame_css()
         self.loop = GLib.MainLoop()
 
-        dialog = self.dialog = Gtk.Dialog(title="Faugus")
+        dialog = self.dialog = Gtk.Dialog(title="Synaelle Launcher")
         dialog.set_default_size(10, 10)
         hide_dialog_action_area(dialog)
         dialog.set_decorated(False)

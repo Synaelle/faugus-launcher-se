@@ -34,5 +34,5 @@ install_data(
 install_data(
   'faugus-launcher.svg',
   install_dir: get_option('datadir') / 'icons' / 'hicolor' / 'scalable' / 'apps',
-  rename: 'io.github.Faugus.faugus-launcher.svg',
+  rename: 'io.github.Synaelle.synaelle-launcher.svg',
 )

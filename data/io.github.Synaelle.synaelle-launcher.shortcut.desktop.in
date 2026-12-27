@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Create Shortcut with Synaelle Launcher
+Name[pt_BR]=Criar Atalho com Synaelle Launcher
+Name[it]=Crea Scorciatoia con Synaelle Launcher
+Name[ru]=Создать ярлык с помощью Synaelle Launcher
+Exec=synaelle-launcher --shortcut %f
+MimeType=application/x-ms-dos-executable;application/x-msi;application/x-ms-shortcut;application/x-bat;text/x-ms-regedit
+Icon=@ICON@
+NoDisplay=true

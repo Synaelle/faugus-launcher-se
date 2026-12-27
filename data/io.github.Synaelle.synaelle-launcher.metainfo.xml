@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.Faugus.faugus-launcher</id>
-  <name>Faugus</name>
+  <id>io.github.Synaelle.synaelle-launcher</id>
+  <name>Synaelle Launcher</name>
   <developer id="io.github.faugus">
     <name>Faugus</name>
   </developer>
@@ -17,7 +17,7 @@
     <color type="primary" scheme_preference="dark">#00334E</color>
   </branding>
   <description>
-    <p>Faugus is a lightweight and minimalist game launcher.</p>
+    <p>Synaelle Launcher is a lightweight and minimalist game launcher.</p>
     <p>Main Features:</p>
     <ul>
       <li>Play Windows games using Proton</li>
@@ -53,7 +53,7 @@
     <content_attribute id="drugs-alcohol">none</content_attribute>
     <content_attribute id="language-profanity">none</content_attribute>
   </content_rating>
-  <launchable type="desktop-id">io.github.Faugus.faugus-launcher.desktop</launchable>
+  <launchable type="desktop-id">io.github.Synaelle.synaelle-launcher.desktop</launchable>
   <screenshots>
     <screenshot type="default">
       <image>https://raw.githubusercontent.com/Faugus/faugus-launcher/e9bb531/screenshots/main-showcase.png</image>

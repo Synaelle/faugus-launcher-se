@@ -21,7 +21,7 @@ from faugus.core import *
 from faugus.ea_fix import *
 from faugus.steam_setup import IS_STEAM_FLATPAK, aurelia_config_dir, steam_installed_game
 
-GLib.set_prgname("io.github.Faugus.faugus-launcher")
+GLib.set_prgname("io.github.Synaelle.synaelle-launcher")
 
 os.makedirs(COMPATIBILITY_DIR, exist_ok=True)
 
@@ -499,7 +499,7 @@ class FaugusRun:
                     result, fd_list = Gio.bus_get_sync(Gio.BusType.SYSTEM, None).call_with_unix_fd_list_sync(
                         "org.freedesktop.login1", "/org/freedesktop/login1",
                         "org.freedesktop.login1.Manager", "Inhibit",
-                        GLib.Variant("(ssss)", ("sleep:idle", "Faugus Launcher", "Game is running", "block")),
+                        GLib.Variant("(ssss)", ("sleep:idle", "Synaelle Launcher", "Game is running", "block")),
                         GLib.VariantType("(h)"), Gio.DBusCallFlags.NONE, -1, None, None,
                     )
                     self.inhibit_fd = fd_list.steal_fds()[result.unpack()[0]]

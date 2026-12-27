@@ -1,5 +1,5 @@
 project(
-  'faugus-launcher',
+  'synaelle-launcher',
   version: '2.7.2',
   meson_version: '>=1.2.0',
   license: 'MIT',
@@ -16,7 +16,7 @@ subdir('data')
 subdir('faugus')
 
 install_data(
-  'faugus-launcher',
+  'synaelle-launcher',
   install_mode: 'rwxr-xr-x',
   install_dir: get_option('bindir'),
 )
