@@ -2,7 +2,9 @@
 
 import json
 import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 IS_FLATPAK = 'FLATPAK_ID' in os.environ or os.path.exists('/.flatpak-info')
@@ -139,6 +141,35 @@ class PathManager:
 
         return PathManager.user_home('Desktop')
 
+
+def import_faugus_data():
+    folders = [
+        (locate('faugus-launcher'), locate('synaelle-launcher'))
+        for locate in (PathManager.user_data, PathManager.user_state, PathManager.user_config)
+    ]
+    for old, new in folders:
+        if os.path.exists(new) or not os.path.isdir(old):
+            continue
+        # copied beside the target and renamed, so a copy cut short is never taken for a finished one
+        temp = tempfile.mkdtemp(prefix='synaelle-launcher-import-', dir=os.path.dirname(new))
+        try:
+            shutil.copytree(old, temp, symlinks=True, dirs_exist_ok=True)
+            for path in Path(temp).glob('*.json'):
+                text = original = path.read_text(encoding='utf-8')
+                for old_folder, new_folder in folders:
+                    text = text.replace(f'{old_folder}/', f'{new_folder}/')
+                if text != original:
+                    path.write_text(text, encoding='utf-8')
+            os.rename(temp, new)
+        except OSError:
+            # another process of the launcher finished the same import first
+            if not os.path.isdir(new):
+                raise
+        finally:
+            shutil.rmtree(temp, ignore_errors=True)
+
+
+import_faugus_data()
 
 LSFGVK_FLATPAK_PATHS = [
     Path("/usr/lib/extensions/vulkan/lsfgvk/lib/liblsfg-vk.so"),
