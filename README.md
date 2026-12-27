@@ -7,6 +7,7 @@ A fork of [Faugus Launcher](https://github.com/Faugus/faugus-launcher), a lightw
 - Settings, the game editor and dialogs open in their own windows, so the main window never changes size.
 - The appearance editor has its own window too.
 - The penguin icon is back.
+- The list has folders. Drag a game onto another one to make a folder, or right-click it.
 - Settings and games from Faugus are copied over on first start. The originals are left alone.
 
 Everything else comes from Faugus, up to 26 December 2026.
