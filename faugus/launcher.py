@@ -3357,23 +3357,37 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         add_css_once(
             "edit_mode",
             """
-            box.edit-mode-panel {
-                background-color: @theme_bg_color;
-                padding: 16px 0 16px 16px;
-                box-shadow: 1px 0 alpha(currentColor, 0.1);
-            }
+            box.edit-mode-panel { padding: 16px 0 16px 16px; }
             .edit-mode-swatch { border-radius: 4px; box-shadow: inset 0 0 0 1px alpha(currentColor, 0.2); }
             scale.edit-mode-opacity > value { margin-left: 10px; }
             """,
             Gtk.STYLE_PROVIDER_PRIORITY_USER + 1,
         )
 
+        window = Gtk.Window(title=_("Customize"), transient_for=self, default_width=340, default_height=700)
+        apply_titlebar_preference(window)
+
+        def on_close_request(window):
+            self.close_edit_mode(False)
+            return True
+
+        def on_key_pressed(controller, keyval, keycode, state):
+            if keyval != Gdk.KEY_Escape:
+                return False
+            self.close_edit_mode(False)
+            return True
+
+        window.connect("close-request", on_close_request)
+        key_controller = Gtk.EventControllerKey()
+        key_controller.connect("key-pressed", on_key_pressed)
+        window.add_controller(key_controller)
+
         scrolled = Gtk.ScrolledWindow()
         scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scrolled.set_vexpand(True)
         sections.set_margin_end(16)
         scrolled.set_child(sections)
-        self.edit_smooth_scroll = SmoothScroll(self, scrolled, capture_all=True)
+        self.edit_smooth_scroll = SmoothScroll(window, scrolled, capture_all=True)
 
         button_cancel = Gtk.Button(label=_("Cancel"))
         button_cancel.set_hexpand(True)
@@ -3398,17 +3412,8 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         panel.append(button_restore)
         panel.append(footer)
 
-        revealer = Gtk.Revealer()
-        revealer.set_transition_type(Gtk.RevealerTransitionType.SLIDE_RIGHT)
-        revealer.set_transition_duration(ANIMATION_MS)
-        revealer.set_halign(Gtk.Align.START)
-        revealer.set_valign(Gtk.Align.FILL)
-        revealer.set_child(panel)
-        revealer.set_reveal_child(False)
-        revealer.set_visible(False)
-        revealer.connect("notify::child-revealed", lambda r, p: r.set_visible(r.get_reveal_child()))
-        self.edit_mode = revealer
-        return revealer
+        window.set_child(panel)
+        self.edit_mode = window
 
     def add_edit_section(self, sections, key, title, children, spacing=10):
         section = titled_section(title, children, spacing)
@@ -3628,7 +3633,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         self.apply_edit_item(key)
 
     def edit_mode_visible(self):
-        return getattr(self, "edit_mode", None) is not None and self.edit_mode.get_reveal_child()
+        return getattr(self, "edit_mode", None) is not None and self.edit_mode.get_visible()
 
     def refresh_edit_mode(self):
         if not self.edit_mode_visible():
@@ -3689,20 +3694,6 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
             check.set_active(getattr(self, attr))
         self._edit_syncing = False
 
-    def set_edit_mode_margin(self, margin):
-        start = self.power_overlay.get_child().get_margin_start()
-        animate(self, "_edit_margin_tick", lambda eased: self.apply_edit_mode_margin(round(start + (margin - start) * eased)))
-
-    def apply_edit_mode_margin(self, margin):
-        content = self.power_overlay.get_child()
-        delta = margin - content.get_margin_start()
-        if not delta:
-            return
-        content.set_margin_start(margin)
-        fixed = getattr(self, "carousel_fixed", None)
-        if self.carousel_active() and fixed is not None and fixed.get_width():
-            self.apply_carousel_layout(fixed.get_width() - delta)
-
     def set_main_interactive(self, interactive):
         widgets = []
         pending = [self.power_overlay.get_child()]
@@ -3721,19 +3712,11 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
 
     def show_edit_mode(self, on_close=None):
         if getattr(self, "edit_mode", None) is None:
-            self.power_overlay.add_overlay(self.build_edit_mode())
+            self.build_edit_mode()
         self._edit_mode_on_close = on_close
-        self._edit_mode_prev_focus = self.get_focus()
-        self.edit_region_focus = {}
-        self._edit_mode_prev_size = self._pages_prev_size if self.pages else (self.get_width(), self.get_height())
         self._edit_mode_snapshot = {attr: getattr(self, attr) for attr, _key in self.APPEARANCE_KEYS}
         self._edit_interface_snapshot = {attr: getattr(self, attr) for attr, _key in self.INTERFACE_KEYS}
-        panel_width = self.edit_mode.get_child().get_size_request()[0]
-        self.set_edit_mode_margin(panel_width)
-        self.edit_mode.set_visible(True)
-        self.edit_mode.set_reveal_child(True)
-        base_width, base_height = self._edit_mode_prev_size
-        self.restore_window_size((base_width + panel_width, base_height))
+        self.edit_mode.present()
         self.refresh_edit_mode()
         self.edit_items["widget"]["button"].grab_focus()
         self.set_main_interactive(False)
@@ -3777,50 +3760,12 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         else:
             self.apply_appearance(self._edit_mode_snapshot)
             self.apply_interface_state(self._edit_interface_snapshot)
-        self.edit_mode.set_reveal_child(False)
-        self.set_edit_mode_margin(0)
-        self.restore_window_size(self._edit_mode_prev_size)
+        self.edit_mode.set_visible(False)
         self.set_main_interactive(True)
-        prev = self._edit_mode_prev_focus
-        self._edit_mode_prev_focus = None
-        if prev is not None and prev.get_root() is self:
-            prev.grab_focus()
         on_close = self._edit_mode_on_close
         self._edit_mode_on_close = None
-        self.edit_region_focus = {}
         if on_close:
             on_close()
-
-    def restore_window_size(self, size):
-        self._fit_size = None
-        if not (self.get_resizable() and (self.is_maximized() or self.is_fullscreen())):
-            width, height = size
-            monitor = self.get_display().get_monitor_at_surface(self.get_surface()) if self.get_surface() else None
-            if monitor is not None:
-                geometry = monitor.get_geometry()
-                width = min(width, geometry.width)
-                height = min(height, geometry.height)
-            self.animate_window_size(width, height)
-            self.apply_overview_panel_width(width)
-
-    def animate_window_size(self, width, height):
-        if getattr(self, "_window_size_tick", None) is not None:
-            self._window_size_target = (width, height)
-            return
-        start_width, start_height = self.get_width(), self.get_height()
-        if (start_width, start_height) == (width, height):
-            self._window_size_target = None
-            self.set_default_size(width, height)
-            return
-        self._window_size_target = (width, height)
-
-        def step(eased):
-            end_width, end_height = self._window_size_target
-            self.set_default_size(round(start_width + (end_width - start_width) * eased), round(start_height + (end_height - start_height) * eased))
-            if eased >= 1.0:
-                self._window_size_target = None
-
-        animate(self, "_window_size_tick", step)
 
     def build_power_menu(self):
         backdrop = Gtk.Box()
@@ -3857,11 +3802,8 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         stack.add_named(backdrop, "menu")
         stack.set_visible_child_name("hidden")
 
-        stack.add_named(self.build_pages(), "pages")
-
         self.power_menu = stack
         self.pages = []
-        self._pages_closing = False
         self.power_menu_buttons = box
         return stack
 
@@ -3897,7 +3839,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
             self.window_controls.set_visible(True)
         self.set_main_content_blocked(True)
         self.power_menu.set_can_target(True)
-        self.power_menu.set_visible_child_full(page, Gtk.StackTransitionType.NONE if page == "pages" else Gtk.StackTransitionType.CROSSFADE)
+        self.power_menu.set_visible_child_name(page)
         focus_widget.child_focus(Gtk.DirectionType.TAB_FORWARD)
 
     def set_main_content_blocked(self, blocked):
@@ -4009,24 +3951,11 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         )
         self.open_power_overlay("delete", buttons.get_first_child())
 
-    def after_power_menu_transition(self, callback):
-        if not self.power_menu.get_transition_running():
-            callback()
-            return
-
-        def on_transition(stack, _pspec):
-            if stack.get_transition_running():
-                return
-            stack.disconnect(handler)
-            callback()
-
-        handler = self.power_menu.connect("notify::transition-running", on_transition)
-
     def hide_power_menu(self):
         if not self.power_menu_visible():
             return
         self.power_menu.set_can_target(False)
-        self.power_menu.set_visible_child_full("hidden", Gtk.StackTransitionType.NONE if self.power_menu.get_visible_child_name() == "pages" else Gtk.StackTransitionType.CROSSFADE)
+        self.power_menu.set_visible_child_name("hidden")
         self.power_overlay.remove_css_class("power-menu-root")
         if self.window_controls is not None:
             self.restore_controls_source = GLib.timeout_add(FADE_MS, self.restore_window_controls)
@@ -5214,14 +5143,11 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
             if self.shelf_active():
                 self.render_carousel()
 
-    def apply_overview_panel_width(self, width=None):
+    def apply_overview_panel_width(self):
         panel = getattr(self, 'overview_panel', None)
         if panel is None:
             return
-        target = getattr(self, "_window_size_target", None)
-        width = width or (target[0] if target else self.get_width()) or self.window_width
-        if self.edit_mode_visible():
-            width -= self.edit_mode.get_child().get_size_request()[0]
+        width = self.get_width() or self.window_width
         panel.set_size_request(min(1200, max(240, width - 80)), -1)
 
         overview_r, overview_g, overview_b = self.get_overview_rgb()
@@ -5781,10 +5707,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
 
         if self.power_menu_visible():
             if keyval == Gdk.KEY_Escape:
-                if self.pages:
-                    self.pages[-1].cancel()
-                else:
-                    self.hide_power_menu()
+                self.hide_power_menu()
                 return True
             return False
 
@@ -6334,82 +6257,53 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
     def on_button_settings_clicked(self, widget):
         self.show_page(Settings(self), _("Settings"))
 
-    def build_pages(self):
-        back = Gtk.Button.new_from_icon_name("go-previous-symbolic")
-        back.add_css_class("flat")
-        back.set_valign(Gtk.Align.CENTER)
-        back.connect("clicked", lambda button: self.pages[-1].cancel())
-        self.page_back = back
-        self.page_title = Gtk.Label()
-        self.page_title.add_css_class("page-title")
-        header = Gtk.CenterBox()
-        header.add_css_class("page-header")
-        header.set_start_widget(back)
-        header.set_center_widget(self.page_title)
-        self.page_stack = Gtk.Stack(hhomogeneous=False, vhomogeneous=False, halign=Gtk.Align.START)
-        self.page_stack_clip = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.EXTERNAL, vscrollbar_policy=Gtk.PolicyType.EXTERNAL, propagate_natural_width=True, propagate_natural_height=True, child=self.page_stack)
-        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, vexpand=True)
-        card.add_css_class("page-card")
-        card.set_halign(Gtk.Align.CENTER)
-        card.set_valign(Gtk.Align.CENTER)
-        card.set_margin_top(20)
-        card.set_margin_bottom(20)
-        card.set_margin_start(20)
-        card.set_margin_end(20)
-        card.set_overflow(Gtk.Overflow.HIDDEN)
-        card.append(header)
-        card.append(Gtk.Separator())
-        card.append(self.page_stack_clip)
-        self.page_card = card
-        backdrop = Gtk.Box()
-        backdrop.append(card)
-        load_page_css()
-        return backdrop
+    def top_window(self):
+        return next((page.get_root() for page in reversed(self.pages) if page.get_root().get_visible()), self)
 
     def show_dialog_page(self, dialog):
-        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        content = dialog.get_content_area()
-        content.get_parent().remove(content)
-        content.set_vexpand(True)
-        page.append(content)
-        width, height = dialog.get_default_size()
-        page.set_size_request(width, height)
-        page.dialog = dialog
-        if hasattr(dialog, "tab_button_widgets"):
-            page.tab_button_widgets = dialog.tab_button_widgets
-
         window_destroy = dialog.destroy
 
         def destroy():
+            if dialog in self.pages:
+                self.pages.remove(dialog)
             window_destroy()
-            self.close_page(page)
 
-        def cancel():
-            if not dialog.emit("close-request") and page in self.pages:
+        def on_close_request(dialog):
+            if dialog in self.pages:
                 dialog.destroy()
+            return True
 
         dialog.destroy = destroy
-        dialog.close = cancel
-        page.cancel = cancel
-        self.show_page(page, dialog.get_title() or "Faugus")
+        dialog.cancel = dialog.close
+        dialog.connect_after("close-request", on_close_request)
+        self.pages.append(dialog)
+        dialog.present()
 
-    def show_page(self, widget, title):
-        widget.page_title = title
-        if self.pages:
-            self.pages[-1].page_focus = self.get_focus()
+    def show_page(self, widget, title, closable=True):
+        window = Gtk.Window(title=title, transient_for=self.top_window(), modal=True, resizable=False, deletable=closable)
+        apply_titlebar_preference(window)
+        window.page = widget
+
+        def on_close_request(window):
+            widget.cancel()
+            return True
+
+        def on_key_pressed(controller, keyval, keycode, state):
+            if keyval != Gdk.KEY_Escape:
+                return False
+            widget.cancel()
+            return True
+
+        window.connect("close-request", on_close_request)
+        key_controller = Gtk.EventControllerKey()
+        key_controller.connect("key-pressed", on_key_pressed)
+        window.add_controller(key_controller)
         if not hasattr(widget, "tab_button_widgets"):
             for side in ("top", "bottom", "start", "end"):
                 getattr(widget, "set_margin_" + side)(getattr(widget, "get_margin_" + side)() + 10)
-        if not self.pages and not self._pages_closing:
-            width, height = getattr(self, "_window_size_target", None) or self.get_default_size()
-            self._pages_prev_size = (width if width > 0 else self.get_width(), height if height > 0 else self.get_height())
+        window.set_child(widget)
         self.pages.append(widget)
-        widget.page_clip = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.EXTERNAL, vscrollbar_policy=Gtk.PolicyType.EXTERNAL, propagate_natural_width=True, propagate_natural_height=True, child=widget)
-        self.page_stack.add_child(widget.page_clip)
-        self.reveal_page(widget)
-        clock = self.get_frame_clock()
-        if clock is not None and getattr(self, "_page_fit_handler", None) is None:
-            self._page_fit_handler = clock.connect("layout", self.follow_page_size)
+        window.present()
 
     def run_winetricks(self, command, on_finished):
         scroll, text_view = log_view()
@@ -6422,9 +6316,8 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         scroll.set_margin_end(10)
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         page.append(scroll)
-        page.closable = False
         page.cancel = lambda: None
-        self.show_page(page, "Winetricks Logs")
+        self.show_page(page, "Winetricks Logs", closable=False)
 
         def append(line):
             buffer.insert(buffer.get_end_iter(), line + "\n")
@@ -6452,97 +6345,14 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
 
         run_in_background(read_output)
 
-    def update_page_back(self, widget):
-        has_cancel = False
-        buttons = []
-        stack = [widget]
-        while stack:
-            item = stack.pop()
-            if isinstance(item, Gtk.Button):
-                buttons.append(item)
-                has_cancel = has_cancel or item.has_css_class("page-cancel")
-            if not isinstance(item, Gtk.TreeView):
-                stack.extend(widget_children(item))
-        confirm_only = len(buttons) == 1 and buttons[0].has_css_class("suggested-action")
-        self.page_back.set_visible(getattr(widget, "closable", True) and not has_cancel and not confirm_only)
-
-    def reveal_page(self, widget):
-        animate_clip_resize(self.page_stack_clip)
-        self.page_stack.set_visible_child(widget.page_clip)
-        self.update_page_back(widget)
-        self.page_title.set_label(widget.page_title)
-        if self.power_menu_visible():
-            focus = getattr(widget, "page_focus", None)
-            if focus is None or not focus.is_ancestor(widget) or not focus.grab_focus():
-                current = self.get_focus()
-                if current is None or not current.is_ancestor(widget):
-                    widget.child_focus(Gtk.DirectionType.TAB_FORWARD)
-        else:
-            self.open_power_overlay("pages", widget)
-        self.fit_page()
-
-    def animate_page_resize(self, widget):
-        animate_clip_resize(self.page_stack_clip)
-
-    def fit_page(self):
-        if self.window_controls is not None:
-            self.page_card.set_margin_top(self.window_controls.measure(Gtk.Orientation.VERTICAL, -1)[1] + 10)
-        if self.get_resizable() and (self.is_maximized() or self.is_fullscreen()):
-            return
-        backdrop = self.page_card.get_parent()
-        base_width, base_height = self._pages_prev_size
-        page = self.page_stack.get_visible_child()
-        page_width = page.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
-        stack_width = self.page_stack_clip.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
-        backdrop_width = backdrop.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
-        width = backdrop_width + page_width - stack_width
-        chrome_height = backdrop.measure(Gtk.Orientation.VERTICAL, backdrop_width)[1] - self.page_stack_clip.measure(Gtk.Orientation.VERTICAL, stack_width)[1]
-        height = page.measure(Gtk.Orientation.VERTICAL, page_width)[1] + chrome_height
-        titlebar = self.get_titlebar()
-        if titlebar is not None and titlebar.get_visible():
-            height += titlebar.measure(Gtk.Orientation.VERTICAL, max(base_width, width))[1]
-        monitor = self.get_display().get_monitor_at_surface(self.get_surface()) if self.get_surface() else None
-        if monitor is not None:
-            geometry = monitor.get_geometry()
-            width = min(width, geometry.width)
-            height = min(height, geometry.height)
-        width = max(base_width, width)
-        height = max(base_height, height)
-        if (width, height) != getattr(self, "_fit_size", None):
-            self._fit_size = (width, height)
-            self.animate_window_size(width, height)
-
-    def follow_page_size(self, clock):
-        if not self.pages or self._pages_closing:
-            clock.disconnect(self._page_fit_handler)
-            self._page_fit_handler = None
-        elif self.power_menu.get_visible_child_name() == "pages" and not self.edit_mode_visible():
-            self.fit_page()
-
     def close_page(self, widget):
         if widget not in self.pages:
             return
         self.pages.remove(widget)
-
-        def discard():
-            self.page_stack.remove(widget.page_clip)
-            widget.page_clip.set_child(None)
-            destroy_and_release(widget)
-
-        if self.pages:
-            self.reveal_page(self.pages[-1])
-            discard()
-            return
-        self.hide_power_menu()
-        self._pages_closing = True
-
-        def finish():
-            self._pages_closing = False
-            discard()
-            if not self.pages:
-                self.restore_window_size(self._pages_prev_size)
-
-        self.after_power_menu_transition(finish)
+        window = widget.get_root()
+        window.set_visible(False)
+        destroy_and_release(widget)
+        window.destroy()
 
     def apply_tray_settings(self, new_system_tray, new_mono_icon):
         tray_needs_reload = (
@@ -6892,7 +6702,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin):
         add_game_dialog.present()
 
     def on_window_file_drop(self, drop_target, value, x, y):
-        if self.edit_mode_visible() or self.power_menu_visible():
+        if self.edit_mode_visible() or self.power_menu_visible() or self.pages:
             return False
         files = value.get_files()
         if not files:
@@ -8521,8 +8331,9 @@ class Settings(Gtk.Box):
         def open_edit_mode():
             if self.parent.interface_needs_restart(self):
                 os.execv(sys.executable, [sys.executable, '-m', 'faugus.launcher'] + sys.argv[1:] + ["--edit-mode"])
-            self.parent.hide_power_menu()
-            self.parent.show_edit_mode(lambda: self.parent.reveal_page(self))
+            window = self.get_root()
+            window.set_visible(False)
+            self.parent.show_edit_mode(window.present)
 
         self.check_modified(open_edit_mode, self.parent.interface_needs_restart(self))
 
@@ -9012,9 +8823,6 @@ def style_webview_scrollbars(webview):
 class SteamLoginDialog(Gtk.Dialog):
     def __init__(self):
         super().__init__(title=_("Sign in to Steam"))
-        apply_titlebar_preference(self)
-        hide_dialog_action_area(self)
-        self.set_resizable(False)
         self.closed_event = threading.Event()
         self.process = None
         self.qr_process = None
@@ -9646,10 +9454,6 @@ def ask_appimage_update(window, tag, url):
 
 def install_appimage_update(window, tag, url):
     dialog = Gtk.Dialog(title=_("Update"), transient_for=as_window(window))
-    apply_titlebar_preference(dialog)
-    hide_dialog_action_area(dialog)
-    dialog.set_modal(True)
-    dialog.set_resizable(False)
     dialog.set_deletable(False)
     cancelled = threading.Event()
 
@@ -9677,7 +9481,6 @@ def install_appimage_update(window, tag, url):
     label_detail = Gtk.Label()
     label_detail.add_css_class("dim-label")
     button_cancel = Gtk.Button(label=_("Cancel"))
-    button_cancel.add_css_class("page-cancel")
     button_cancel.set_margin_top(10)
     button_cancel.connect("clicked", cancel)
     box.append(label)
@@ -10112,8 +9915,7 @@ class AddGame(Gtk.Box, HiDpiMixin, HookEntriesMixin, LaunchArgumentsMixin, AddAp
 
         self.update_prefix_entry_handler_id = self.entry_title.connect("changed", self.update_prefix_entry)
 
-        self.view_stack = Gtk.Stack(vhomogeneous=False)
-        self.view_stack.connect("notify::visible-child", lambda _stack, _pspec: self.parent_window.animate_page_resize(self))
+        self.view_stack = Gtk.Stack()
 
         tab_buttons = [
             ("page1", _("General")),
@@ -11011,7 +10813,6 @@ class AddGame(Gtk.Box, HiDpiMixin, HookEntriesMixin, LaunchArgumentsMixin, AddAp
             w.remove_css_class("entry")
 
     def on_combobox_changed(self, combobox, skip_cleanup=False):
-        self.parent_window.animate_page_resize(self)
         animate_clip_resize(self.sidebar_clip, height=False)
         active_id = combobox.get_active_id()
 

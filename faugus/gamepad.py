@@ -407,21 +407,14 @@ def _dispatch_navigation(self, direction):
         return
     self.active_popover = None
 
-    if self.edit_mode_visible() and get_active_window() is self:
-        before = self.get_focus()
-        in_panel = _in_edit_panel(self, before)
-        navigate_focus(direction)
-        after = self.get_focus()
-        if before is not None and after is not before and _in_edit_panel(self, after) != in_panel:
-            before.grab_focus()
-        return
-
-    sidebar = _page_sidebar(self)
+    page = _active_page(self)
+    sidebar = _page_sidebar(page)
     if sidebar is not None:
-        self.set_focus_visible(True)
-        focus = self.get_focus()
+        window = page.get_root()
+        window.set_focus_visible(True)
+        focus = window.get_focus()
         if focus is None:
-            _focus_page_region(self, sidebar, True)
+            _focus_page_region(page, sidebar, True)
             return
         if focus.is_ancestor(sidebar):
             _focus_nearest_in_direction(focus, direction, sidebar)
@@ -431,26 +424,26 @@ def _dispatch_navigation(self, direction):
             navigate_focus(direction)
         finally:
             sidebar.set_can_focus(True)
-        if isinstance(self.get_focus(), Gtk.ScrolledWindow):
+        if isinstance(window.get_focus(), Gtk.ScrolledWindow):
             focus.grab_focus()
         return
 
     navigate_focus(direction)
 
 
-def _page_sidebar(self):
-    pages = self.pages if self.power_menu_visible() else []
-    if not pages or get_active_window() is not self or isinstance(getattr(pages[-1], "dialog", None), VirtualKeyboard):
-        return None
-    focus = self.get_focus()
-    if focus is not None and not focus.is_ancestor(pages[-1]):
-        return None
-    return find_widget(pages[-1], lambda w: w.has_css_class("settings-sidebar"), lambda w: not w.get_mapped())
+def _active_page(self):
+    win = get_active_window()
+    return next((page for page in self.pages if page.get_root() is win), None)
 
 
-def _focus_page_region(self, sidebar, to_sidebar):
-    page = self.pages[-1]
-    focus = self.get_focus()
+def _page_sidebar(page):
+    if page is None:
+        return None
+    return find_widget(page, lambda w: w.has_css_class("settings-sidebar"), lambda w: not w.get_mapped())
+
+
+def _focus_page_region(page, sidebar, to_sidebar):
+    focus = page.get_root().get_focus()
     in_sidebar = focus is not None and focus.is_ancestor(sidebar)
     if to_sidebar:
         if focus is not None and not in_sidebar:
@@ -472,19 +465,12 @@ def _focus_page_region(self, sidebar, to_sidebar):
         target.grab_focus()
 
 
-def _in_edit_panel(self, widget):
-    return widget is not None and widget.is_ancestor(self.edit_mode)
-
-
 def _focus_edit_region(self, panel):
-    focus = self.get_focus()
-    memory = self.edit_region_focus
-    if focus is not None:
-        memory[_in_edit_panel(self, focus)] = focus
-    target = memory.get(panel)
-    if target is not None and target.get_root() is self and target.is_visible() and target.get_focusable() and _in_edit_panel(self, target) == panel:
-        target.grab_focus()
-    elif panel:
+    window = self.edit_mode if panel else self
+    window.present()
+    if window.get_focus() is not None:
+        return
+    if panel:
         self.edit_items["widget"]["button"].grab_focus()
     else:
         _focus_games_area(self)
@@ -642,7 +628,7 @@ def _handle_button_down(self, button, win):
     self.gamepad_input = True
     if win is not None:
         win.set_focus_visible(True)
-    pages = self.pages if self.power_menu_visible() else []
+    page = _active_page(self)
     active_combo = self.gamepad_active_combo
 
     if role == "confirm":
@@ -664,38 +650,40 @@ def _handle_button_down(self, button, win):
     elif role == "back":
         if active_combo:
             _close_combo(self)
+        elif page is not None:
+            page.cancel()
         elif win is not self:
             win.close()
         elif self.edit_mode_visible():
             self.close_edit_mode(False)
-        elif pages:
-            pages[-1].cancel()
         elif self.power_menu_visible():
             self.hide_power_menu()
 
-    elif active_combo or win is not self:
+    elif active_combo:
         return
 
-    elif isinstance(getattr(pages[-1] if pages else None, "dialog", None), VirtualKeyboard):
-        keyboard = pages[-1].dialog
+    elif isinstance(page, VirtualKeyboard):
         if role == "square":
-            keyboard.on_backspace(None)
+            page.on_backspace(None)
         elif role == "triangle":
-            keyboard.on_toggle_mode(win.get_focus(), "Shift")
+            page.on_toggle_mode(win.get_focus(), "Shift")
         elif role == "start":
-            keyboard.on_enter(None)
+            page.on_enter(None)
 
-    elif pages:
+    elif page is not None:
         if role in ("square", "triangle"):
             _handle_treeview_action(role, win.get_focus())
         elif role in ("lb", "rb"):
-            sidebar = _page_sidebar(self)
+            sidebar = _page_sidebar(page)
             if sidebar is not None:
-                _focus_page_region(self, sidebar, role == "lb")
+                _focus_page_region(page, sidebar, role == "lb")
 
     elif self.edit_mode_visible():
         if role in ("lb", "rb"):
             _focus_edit_region(self, role == "lb")
+        return
+
+    elif win is not self:
         return
 
     elif self.power_menu_visible():
@@ -991,9 +979,7 @@ def activate_focused_widget(self):
 
     if isinstance(focused, (Gtk.Entry, Gtk.Text)):
         window = focused.get_root()
-        pages = getattr(window, "pages", None)
-        parent = pages[-1] if pages else window
-        parent = getattr(parent, "dialog", parent)
+        parent = getattr(window, "page", window)
         fetch_suggestions = None
         on_suggestion_selected = None
         entry_title = getattr(parent, "entry_title", None)

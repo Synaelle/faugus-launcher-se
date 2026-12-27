@@ -84,7 +84,6 @@ class CreateShortcut(Gtk.ApplicationWindow, HiDpiMixin, HookEntriesMixin, Launch
         self.button_ok.set_hexpand(True)
 
         load_section_css()
-        load_page_css()
 
         self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
 

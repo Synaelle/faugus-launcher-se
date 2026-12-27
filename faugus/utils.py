@@ -1097,7 +1097,6 @@ def build_bottom_button_box(button_cancel, button_ok, *middle_buttons, margin=10
     bottom_box.set_margin_start(margin)
     bottom_box.set_margin_end(margin)
     bottom_box.set_margin_bottom(margin)
-    button_cancel.add_css_class("page-cancel")
     button_ok.add_css_class("suggested-action")
     bottom_box.append(button_cancel)
     for button in middle_buttons:
@@ -1242,17 +1241,23 @@ def as_window(widget):
         widget = widget.get_root()
     while isinstance(widget, Gtk.Window) and not widget.get_visible() and widget.get_transient_for() is not None:
         widget = widget.get_transient_for()
+    if hasattr(widget, "top_window"):
+        widget = widget.top_window()
     return widget
 
 
 def present_dialog(dialog):
-    host = as_window(dialog.get_transient_for())
-    if host is None or not hasattr(host, "show_dialog_page"):
-        host = next((w for w in Gtk.Window.list_toplevels() if hasattr(w, "show_dialog_page") and w.get_visible()), None)
-    if host is None:
+    apply_titlebar_preference(dialog)
+    hide_dialog_action_area(dialog)
+    dialog.set_modal(True)
+    if max(dialog.get_default_size()) <= 0:
+        dialog.set_resizable(False)
+    main = next((w for w in Gtk.Window.list_toplevels() if hasattr(w, "show_dialog_page") and w.get_visible()), None)
+    if main is None:
         dialog.present()
         return
-    host.show_dialog_page(dialog)
+    dialog.set_transient_for(as_window(dialog.get_transient_for()) or main.top_window())
+    main.show_dialog_page(dialog)
 
 
 def new_file_chooser(parent, title, action, accept_label=None, cancel_label=None):
@@ -1559,10 +1564,6 @@ def is_valid_image(file_path):
 def show_message_dialog(text1, text2="", parent=None, confirm_label=None, cancel_label=None, callback=None, title=None, commands=None,
                         extra_label=None, extra_callback=None):
     dialog = Gtk.Dialog(title=title or (_("Confirmation") if cancel_label else _("Warning")), transient_for=as_window(parent))
-    apply_titlebar_preference(dialog)
-    hide_dialog_action_area(dialog)
-    dialog.set_modal(True)
-    dialog.set_resizable(False)
 
     content_area = dialog.get_content_area()
     content_area.set_halign(Gtk.Align.CENTER)
@@ -1603,7 +1604,6 @@ def show_message_dialog(text1, text2="", parent=None, confirm_label=None, cancel
     if cancel_label:
         button_cancel = Gtk.Button(label=cancel_label)
         button_cancel.set_hexpand(True)
-        button_cancel.add_css_class("page-cancel")
         button_cancel.connect("clicked", lambda w: dialog.response(Gtk.ResponseType.CANCEL))
         box_bottom.append(button_cancel)
 
@@ -1900,17 +1900,10 @@ def load_section_css():
     """)
 
 
-def load_page_css():
+def load_sidebar_css():
     add_css_once(
-        "pages",
+        "sidebar",
         """
-        .page-card {
-            background-color: @theme_bg_color;
-            border: 1px solid alpha(currentColor, 0.1);
-            border-radius: 12px;
-        }
-        .page-header { padding: 8px; }
-        label.page-title { font-size: 16px; font-weight: bold; }
         .settings-sidebar { padding: 12px 8px; background-color: alpha(currentColor, 0.03); }
         .settings-sidebar > button { padding: 6px 12px; }
         """,
@@ -1929,6 +1922,7 @@ def sidebar_button(button_class, label):
 
 
 def build_sidebar(stack, tabs, width):
+    load_sidebar_css()
     sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
     sidebar.add_css_class("settings-sidebar")
     sidebar.set_size_request(width, -1)
