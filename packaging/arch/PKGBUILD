@@ -24,7 +24,9 @@ pkgver() {
 
 build() {
     cd "${pkgname}"
-    arch-meson . build
+    # the default folder is named after the Python version, and the app would
+    # stop opening once Python is updated
+    arch-meson . build -Dpython.purelibdir=/usr/share/synaelle-launcher
     meson compile -C build
 }
 
