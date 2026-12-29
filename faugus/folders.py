@@ -12,7 +12,7 @@ from faugus.core import load_json_file_or_none
 from faugus.language_config import setup_gettext
 from faugus.path_manager import GAMES_JSON, OPEN_FOLDERS
 from faugus.utils import (
-    HiDpiPaintable, add_css_once, animate, cancel_animation, ease_out_cubic, load_json_file, load_red_entry_css,
+    HiDpiPaintable, add_css_once, animate, cancel_animation, load_json_file, load_red_entry_css,
     make_descendants_untargetable, save_json_file, show_message_dialog, widget_children,
 )
 
@@ -22,16 +22,21 @@ FOLDER_INDENT = 24
 FOLDER_ICON_SIZE = 60
 FOLDER_GAME_SIZE = 24
 FOLDER_GAMES_SHOWN = 4
-OPEN_FOLDER_OPACITY = 0.35
 GAME_ICON_SIZE = 40
-UNFOLD_MS = 320
+UNFOLD_MS = 280
 FOLD_MS = 220
+# more than fit in a window, the others load as the list scrolls
+GAMES_LOADED_AT_ONCE = 20
 SCROLL_EDGE = 50
 SCROLL_SPEED = 600
 
 
 def between(start, end, progress):
     return start + (end - start) * progress
+
+
+def ease_in_out(progress):
+    return 4 * progress ** 3 if progress < 0.5 else 1 - (2 - 2 * progress) ** 3 / 2
 
 
 # Draws a folder part way between closed and open. The list is laid out once, as
@@ -52,7 +57,7 @@ class GameFlowBox(Gtk.FlowBox):
         self.snapshot_child(child, snapshot)
         snapshot.restore()
 
-    def draw_fold(self, snapshot, row, games, icons, progress):
+    def draw_fold(self, snapshot, row, games, progress):
         games = [child for child in games if child.get_parent() is self and child.get_child_visible()]
         if not games or not row.get_child_visible():
             return False
@@ -60,27 +65,16 @@ class GameFlowBox(Gtk.FlowBox):
         top = row_bounds.get_y() + row_bounds.get_height()
         height = last_bounds.get_y() + last_bounds.get_height() - top
 
+        offset = height * (progress - 1)
         for child in widget_children(self):
             if child.get_child_visible() and child not in games:
-                below = self.bounds_of(child).get_y() >= top
-                self.draw_child(snapshot, child, height * (progress - 1) if below else 0)
+                self.draw_child(snapshot, child, offset if self.bounds_of(child).get_y() >= top else 0)
 
+        # the games come out from under the folder, as one piece
         snapshot.push_clip(Graphene.Rect().init(0, top, self.get_width(), height * progress))
-        snapshot.push_opacity(progress)
-        # the first game last, so the others come out from under it
-        for child in reversed(games):
-            self.draw_child(snapshot, child, (self.bounds_of(child).get_y() - top) * (progress - 1))
+        for child in games:
+            self.draw_child(snapshot, child, offset)
         snapshot.pop()
-        snapshot.pop()
-
-        for small, image in icons:
-            start, end = self.bounds_of(small), self.bounds_of(image)
-            snapshot.save()
-            snapshot.translate(Graphene.Point().init(
-                between(start.get_x(), end.get_x(), progress), between(start.get_y(), end.get_y(), progress)))
-            size = between(start.get_width(), end.get_width(), progress)
-            small.get_paintable().snapshot(snapshot, size, size)
-            snapshot.restore()
         return True
 
 
@@ -238,7 +232,6 @@ class FoldersMixin:
         child.arrow = arrow
         child.icons = icons
         child.icon_keys = None
-        child.grid = grid
         child.empty = empty
         child.gamepad_activate = lambda: self.toggle_folder(child.folder)
         child.add_css_class("flowbox-entry")
@@ -281,7 +274,6 @@ class FoldersMixin:
             is_open = child.folder in self.open_folders
             child.count.set_label(str(counts.get(child.folder, 0)))
             (child.arrow.add_css_class if is_open else child.arrow.remove_css_class)("open")
-            child.grid.set_opacity(OPEN_FOLDER_OPACITY if is_open or child.folder == self.moving_folder else 1)
             child.update_state([Gtk.AccessibleState.EXPANDED], [int(is_open)])
             child.update_property([Gtk.AccessibleProperty.LABEL], [child.folder])
         self.flowbox.invalidate_sort()
@@ -335,10 +327,10 @@ class FoldersMixin:
         self.refresh_folders()
         if flowbox.fold is None:
             row, games = self.find_folder_child(name), self.games_in_folder(name)
-            icons = [(small, child.image) for small, child in zip(row.icons, games) if small.get_paintable() is not None]
-            for _small, image in icons:
-                image.set_opacity(0)
-            flowbox.fold = {"row": row, "games": games, "icons": icons, "progress": 0 if is_open else 1}
+            for child in games[:GAMES_LOADED_AT_ONCE]:
+                self.lazy_images.mark_loaded(child)
+                self.load_child_image(child)
+            flowbox.fold = {"row": row, "games": games, "progress": 0 if is_open else 1}
         start, end = flowbox.fold["progress"], 1 if is_open else 0
         scroll_start, scroll_end = self.scroll_after_fold(is_open)
 
@@ -351,7 +343,7 @@ class FoldersMixin:
                 self.scroll_box.get_vadjustment().set_value(between(scroll_start, scroll_end, progress))
             flowbox.queue_draw()
 
-        animate(flowbox, "fold_tick_id", step, (UNFOLD_MS if is_open else FOLD_MS) * abs(end - start), ease_out_cubic)
+        animate(flowbox, "fold_tick_id", step, (UNFOLD_MS if is_open else FOLD_MS) * abs(end - start), ease_in_out)
 
     # closing makes the list shorter: scrolled to its end, it would jump once the games are gone
     def scroll_after_fold(self, is_open):
@@ -369,8 +361,6 @@ class FoldersMixin:
             return
         cancel_animation(self.flowbox, "fold_tick_id")
         self.moving_folder = None
-        for _small, image in fold["icons"]:
-            image.set_opacity(1)
         self.refresh_folders()
 
     def focus_folder(self, name):
