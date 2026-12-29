@@ -1,31 +1,30 @@
 # Synaelle Launcher
 
-A fork of [Faugus Launcher](https://github.com/Faugus/faugus-launcher), a lightweight game launcher for Linux. It runs Windows games with Proton, starts native Linux games, and keeps them all in one list with their prefixes and shortcuts.
+A fork of [Faugus Launcher](https://github.com/Faugus/faugus-launcher), a Linux launcher that runs Windows games with Proton and native Linux games.
 
 ## Changes from Faugus
 
-- Settings, the game editor and dialogs open in their own windows, so the main window never changes size.
-- The appearance editor has its own window too.
+- Settings, the game editor, the appearance editor and dialogs open in their own windows, so the main window never changes size.
 - The penguin icon is back.
 - The list has folders. Drag a game onto another one to make a folder, or right-click it.
-- Settings and games from Faugus are copied over on first start. The originals are left alone.
+- Each game can use the global [GOverlay](https://github.com/benjamimgois/goverlay) configuration or its own, and GOverlay lists the games.
 
-Everything else comes from Faugus, up to 26 December 2026.
+Everything else comes from Faugus, up to 29 December 2026.
 
-## Installation on Arch
+## Install on Arch
 
-Download the package from the [latest release](https://github.com/Synaelle/synaelle-launcher/releases/latest), then install it with pacman.
+Download the package from the [latest release](https://github.com/Synaelle/synaelle-launcher/releases/latest), then install it.
 
 ```bash
 sudo pacman -U synaelle-launcher-*.pkg.tar.zst
 ```
 
-This replaces the `faugus-launcher` package if it is installed.
+This replaces the `faugus-launcher` package. Your Faugus settings and games are copied on first start, and the originals are left alone.
 
 ## Versions
 
-The first three numbers are the Faugus version a release is based on, and the last one counts the releases made here. 2.7.2.1 is the first release based on Faugus 2.7.2.
+2.7.2.1 is the first release based on Faugus 2.7.2, and 2.7.2.2 the second.
 
-## Credits
+## License
 
-Faugus Launcher is made by [Faugus](https://github.com/Faugus). Both are under the [MIT license](LICENSE).
+[MIT](LICENSE). Faugus Launcher is made by [Faugus](https://github.com/Faugus).
