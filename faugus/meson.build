@@ -7,6 +7,7 @@ py.install_sources(
   'ea_fix.py',
   'folders.py',
   'gamepad.py',
+  'goverlay.py',
   'keyboard.py',
   'language_config.py',
   'launcher.py',

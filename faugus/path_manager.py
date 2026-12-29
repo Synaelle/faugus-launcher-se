@@ -157,6 +157,9 @@ def import_faugus_data():
         try:
             shutil.copytree(old, temp, symlinks=True, dirs_exist_ok=True)
             for path in Path(temp).glob('*.json'):
+                # a link leads to a file outside the copy, such as the games shared with GOverlay
+                if path.is_symlink():
+                    continue
                 text = original = path.read_text(encoding='utf-8')
                 for old_folder, new_folder in folders:
                     text = text.replace(f'{old_folder}/', f'{new_folder}/')

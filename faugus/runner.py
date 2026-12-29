@@ -19,6 +19,7 @@ from threading import Thread, Event
 from faugus.config_manager import *
 from faugus.core import *
 from faugus.ea_fix import *
+from faugus.goverlay import wrapper as goverlay_wrapper
 from faugus.steam_setup import IS_STEAM_FLATPAK, aurelia_config_dir, steam_installed_game
 
 GLib.set_prgname("io.github.Synaelle.synaelle-launcher")
@@ -1790,6 +1791,7 @@ def build_launch_command(game):
     runner = resolve_game_runner(game.get("runner", ""))
     addapp_bat = expand_path(game.get("addapp_bat", ""))
     mangohud = game.get("mangohud", "")
+    goverlay = game.get("goverlay", "")
     gamemode = game.get("gamemode", "")
     sdl_enabled = game.get("sdl_enabled", "")
     wayland = game.get("wayland", "")
@@ -1887,6 +1889,10 @@ def build_launch_command(game):
         command_parts.append("gamemoderun")
     if mangohud and os.path.exists(MANGOHUD_DIR):
         command_parts.append("mangohud")
+    if goverlay and runner != "Steam":
+        bgmod = goverlay_wrapper(game.get("title", ""), goverlay)
+        if bgmod:
+            command_parts.append(shlex.quote(bgmod))
 
     if runner != "Steam" and not disable_umu:
         command_parts.append(f"'{UMU_RUN}'")

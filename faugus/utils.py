@@ -2623,7 +2623,7 @@ GAME_FIELDS = [
     "epic_app", "epic_library", "gog_app", "gog_library", "bnet_app", "bnet_library", "bnet_license",
     "steam_app", "steam_library",
     "wayland", "wow64", "optiscaler", "gpu", "cloud_saves", "dlcs",
-    "update_check", "auto_update", "update_launch",
+    "update_check", "auto_update", "update_launch", "goverlay",
 ]
 
 

@@ -28,6 +28,7 @@ from faugus.utils import *
 from faugus.steam_setup import *
 from faugus.ea_fix import *
 from faugus.folders import FoldersMixin, GameFlowBox
+from faugus.goverlay import BGMOD, share_games
 from faugus.core import github_api_headers, update_games_json, version_key
 from faugus.main_screen_nav import adjust_widget_value, carousel_move_coalesced, focus_bottom_bar_by_column, focus_flowbox_child, focus_top_bar, navigate_focus
 from faugus.tray_only import spawn as tray_only_spawn
@@ -186,6 +187,7 @@ class FaugusApp(Gtk.Application):
 
     def do_activate(self):
         if not self.window:
+            share_games()
             self.window = Main(self)
 
             if self.start_hidden:
@@ -7144,6 +7146,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
         if not edit_game_dialog.combobox_gpu.set_active_id(game.gpu or ""):
             edit_game_dialog.combobox_gpu.set_active(0)
 
+        edit_game_dialog.combobox_goverlay.set_active_id(game.goverlay)
         edit_game_dialog.combobox_folder.set_active_id(self.game_folder(game) or "")
 
         if edit_game_dialog.steam_shortcut_users:
@@ -7449,6 +7452,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
                 update_check=add_game_dialog.checkbox_update_check.get_active(),
                 auto_update=add_game_dialog.checkbox_auto_update.get_active(),
                 update_launch=add_game_dialog.checkbox_update_launch.get_active(),
+                goverlay=add_game_dialog.combobox_goverlay.get_active_id() if runner != "Steam" else "",
             )
             if launcher_id in STORES:
                 setattr(game, STORES[launcher_id]["field"], add_game_dialog.store_app)
@@ -7739,6 +7743,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
             game.wow64 = edit_game_dialog.checkbox_wow64.get_active()
             game.optiscaler = edit_game_dialog.checkbox_optiscaler.get_active()
             game.gpu = edit_game_dialog.combobox_gpu.get_active_id() or ""
+            game.goverlay = edit_game_dialog.combobox_goverlay.get_active_id()
             folder = edit_game_dialog.combobox_folder.get_active_id() or None
             if self.interface_mode == "List" and folder != self.game_folder(game):
                 game.category = [folder] if folder else False
@@ -8297,6 +8302,7 @@ class Settings(Gtk.Box):
         for gpu in get_gpus():
             self.combobox_gpu.append(gpu["slot"], gpu["name"])
         self.combobox_gpu.set_hexpand(True)
+
 
         self.checkbox_auto_close_on_launch = Gtk.CheckButton(label=_("Auto-close"))
         self.checkbox_auto_close_on_launch.set_tooltip_text(_("Automatically closes the application when launching a game"))
@@ -9058,6 +9064,7 @@ class Game:
         update_check=True,
         auto_update=False,
         update_launch=True,
+        goverlay="",
     ):
         self.gameid = gameid
         self.title = title
@@ -9112,6 +9119,7 @@ class Game:
         self.update_check = update_check
         self.auto_update = auto_update
         self.update_launch = update_launch
+        self.goverlay = goverlay
 
 
 class DuplicateDialog(Gtk.Dialog):
@@ -10006,6 +10014,8 @@ class AddGame(Gtk.Box, HiDpiMixin, HookEntriesMixin, LaunchArgumentsMixin, AddAp
 
         self.grid_gpu = build_grid(margin_bottom=False)
 
+        self.grid_goverlay = build_grid(margin_bottom=False)
+
         self.grid_folder = build_grid(margin_bottom=False)
 
         self.grid_game_arguments = build_grid(margin_bottom=False)
@@ -10203,6 +10213,14 @@ class AddGame(Gtk.Box, HiDpiMixin, HookEntriesMixin, LaunchArgumentsMixin, AddAp
         for gpu in get_gpus():
             self.combobox_gpu.append(gpu["slot"], gpu["name"])
 
+        self.label_goverlay = Gtk.Label(label="GOverlay", halign=Gtk.Align.START)
+        self.combobox_goverlay = IdComboBox()
+        for choice, label in (("", _("Off")), ("global", _("Global")), ("game", _("This game"))):
+            self.combobox_goverlay.append(choice, label)
+        self.combobox_goverlay.set_active_id("")
+        if not os.path.exists(BGMOD):
+            self.combobox_goverlay.set_sensitive(False)
+            self.combobox_goverlay.set_tooltip_text(_("GOverlay not found"))
 
         self.label_folder = Gtk.Label(label=_("Folder"), halign=Gtk.Align.START)
         self.combobox_folder = IdComboBox()
@@ -10525,6 +10543,10 @@ class AddGame(Gtk.Box, HiDpiMixin, HookEntriesMixin, LaunchArgumentsMixin, AddAp
         self.grid_gpu.attach(self.combobox_gpu, 0, 1, 4, 1)
         self.combobox_gpu.set_hexpand(True)
 
+        self.grid_goverlay.attach(self.label_goverlay, 0, 0, 4, 1)
+        self.grid_goverlay.attach(self.combobox_goverlay, 0, 1, 4, 1)
+        self.combobox_goverlay.set_hexpand(True)
+
         self.grid_folder.attach(self.label_folder, 0, 0, 4, 1)
         self.grid_folder.attach(self.combobox_folder, 0, 1, 4, 1)
         self.combobox_folder.set_hexpand(True)
@@ -10555,6 +10577,7 @@ class AddGame(Gtk.Box, HiDpiMixin, HookEntriesMixin, LaunchArgumentsMixin, AddAp
 
         box_tools = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box_tools.append(self.grid_gpu)
+        box_tools.append(self.grid_goverlay)
         box_tools.append(self.grid_game_arguments)
         box_tools.append(self.grid_pre_launch)
         box_tools.append(self.grid_post_launch)
@@ -10573,6 +10596,7 @@ class AddGame(Gtk.Box, HiDpiMixin, HookEntriesMixin, LaunchArgumentsMixin, AddAp
             self.lossless_panel.widget,
             self.launch_arguments_editor.widget,
             self.grid_gpu,
+            self.grid_goverlay,
             self.grid_game_arguments,
             self.grid_pre_launch,
             self.grid_post_launch,
@@ -10588,7 +10612,7 @@ class AddGame(Gtk.Box, HiDpiMixin, HookEntriesMixin, LaunchArgumentsMixin, AddAp
         for label in (
             self.label_steam_user, self.label_steam_title, self.label_store_user, self.label_store_title,
             self.label_store_library, self.label_title, self.label_path, self.label_prefix,
-            self.label_shortcut, self.label_gpu, self.label_folder, self.label_game_arguments,
+            self.label_shortcut, self.label_gpu, self.label_goverlay, self.label_folder, self.label_game_arguments,
             self.grid_pre_launch.get_child_at(0, 0), self.grid_post_launch.get_child_at(0, 0),
         ):
             label.add_css_class("section-title")
