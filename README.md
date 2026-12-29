@@ -27,4 +27,4 @@ This replaces the `faugus-launcher` package. Your Faugus settings and games are 
 
 ## License
 
-[MIT](LICENSE). Faugus Launcher is made by [Faugus](https://github.com/Faugus).
+[MIT](LICENSE), except some icons under [CC BY 4.0](assets/LICENSE). Faugus Launcher and its icons are made by [Faugus](https://github.com/Faugus).
