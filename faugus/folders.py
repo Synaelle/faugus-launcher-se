@@ -163,6 +163,19 @@ class FoldersMixin:
         categories = [game.category] if isinstance(game.category, str) else game.category or []
         return next((name for name in categories if name in self.folder_names), None)
 
+    def selected_folder(self):
+        selected = self.flowbox.get_selected_children()
+        return getattr(selected[0], "folder", None) if selected else None
+
+    # a game just added or edited stays in sight
+    def open_folder_of(self, game):
+        if self.interface_mode != "List":
+            return
+        folder = self.game_folder(game)
+        if folder is not None and folder not in self.open_folders:
+            self.set_folder_open(folder, True)
+        self.refresh_folders()
+
     # a search or a category filter looks through every folder
     def folders_flattened(self):
         return bool(self.entry_search.get_text()) or (

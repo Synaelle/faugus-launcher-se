@@ -7144,6 +7144,8 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
         if not edit_game_dialog.combobox_gpu.set_active_id(game.gpu or ""):
             edit_game_dialog.combobox_gpu.set_active(0)
 
+        edit_game_dialog.combobox_folder.set_active_id(self.game_folder(game) or "")
+
         if edit_game_dialog.steam_shortcut_users:
             matched_user = self.find_steam_shortcut_user(game.title)
             if matched_user:
@@ -7342,7 +7344,8 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
             lossless_present = add_game_dialog.lossless_present
             playtime = 0
             hidden = False
-            category = False
+            category = add_game_dialog.combobox_folder.get_active_id()
+            category = [category] if category else False
 
             if is_launcher:
                 path = f"{prefix}/{LAUNCHER_EXE_PATHS[launcher_id]}"
@@ -7736,6 +7739,9 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
             game.wow64 = edit_game_dialog.checkbox_wow64.get_active()
             game.optiscaler = edit_game_dialog.checkbox_optiscaler.get_active()
             game.gpu = edit_game_dialog.combobox_gpu.get_active_id() or ""
+            folder = edit_game_dialog.combobox_folder.get_active_id() or None
+            if self.interface_mode == "List" and folder != self.game_folder(game):
+                game.category = [folder] if folder else False
             game.runner = edit_game_dialog.selected_runner()
             game.addapp_enabled = edit_game_dialog.addapp_enabled
             game.addapp = edit_game_dialog.addapp
@@ -7817,6 +7823,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
                 self.update_game_visual(edited_child)
 
             self.flowbox.invalidate_sort()
+            self.open_folder_of(game)
 
             self.select_game_by_title(game.title)
             self.launcher_banner_dominant_rgb = None
@@ -7849,6 +7856,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
     def show_new_game(self, game):
         self.add_item_list(game)
         self.flowbox.invalidate_sort()
+        self.open_folder_of(game)
         self.entry_search.set_text("")
         self.select_game_by_title(game.title)
 
@@ -8289,7 +8297,6 @@ class Settings(Gtk.Box):
         for gpu in get_gpus():
             self.combobox_gpu.append(gpu["slot"], gpu["name"])
         self.combobox_gpu.set_hexpand(True)
-
 
         self.checkbox_auto_close_on_launch = Gtk.CheckButton(label=_("Auto-close"))
         self.checkbox_auto_close_on_launch.set_tooltip_text(_("Automatically closes the application when launching a game"))
@@ -9999,6 +10006,8 @@ class AddGame(Gtk.Box, HiDpiMixin, HookEntriesMixin, LaunchArgumentsMixin, AddAp
 
         self.grid_gpu = build_grid(margin_bottom=False)
 
+        self.grid_folder = build_grid(margin_bottom=False)
+
         self.grid_game_arguments = build_grid(margin_bottom=False)
 
         self.grid_tools = build_grid(column_homogeneous=True)
@@ -10193,6 +10202,15 @@ class AddGame(Gtk.Box, HiDpiMixin, HookEntriesMixin, LaunchArgumentsMixin, AddAp
         self.combobox_gpu.append("", _("Default"))
         for gpu in get_gpus():
             self.combobox_gpu.append(gpu["slot"], gpu["name"])
+
+
+        self.label_folder = Gtk.Label(label=_("Folder"), halign=Gtk.Align.START)
+        self.combobox_folder = IdComboBox()
+        self.combobox_folder.append("", _("None"))
+        for name in parent.folder_names:
+            self.combobox_folder.append(name, name)
+        self.combobox_folder.set_active_id(parent.selected_folder() or "")
+        self.grid_folder.set_visible(bool(parent.folder_names))
 
         self.label_game_arguments = Gtk.Label(label=_("Game Arguments"))
         self.label_game_arguments.set_halign(Gtk.Align.START)
@@ -10489,6 +10507,7 @@ class AddGame(Gtk.Box, HiDpiMixin, HookEntriesMixin, LaunchArgumentsMixin, AddAp
         page1.append(self.grid_store_title)
         page1.append(self.grid_store_account)
         page1.append(self.grid_title)
+        page1.append(self.grid_folder)
         page1.append(self.grid_path)
         page1.append(self.grid_runtime)
         page1.append(self.grid_store_library)
@@ -10505,6 +10524,10 @@ class AddGame(Gtk.Box, HiDpiMixin, HookEntriesMixin, LaunchArgumentsMixin, AddAp
         self.grid_gpu.attach(self.label_gpu, 0, 0, 4, 1)
         self.grid_gpu.attach(self.combobox_gpu, 0, 1, 4, 1)
         self.combobox_gpu.set_hexpand(True)
+
+        self.grid_folder.attach(self.label_folder, 0, 0, 4, 1)
+        self.grid_folder.attach(self.combobox_folder, 0, 1, 4, 1)
+        self.combobox_folder.set_hexpand(True)
 
         self.grid_game_arguments.attach(self.label_game_arguments, 0, 0, 4, 1)
         self.grid_game_arguments.attach(self.entry_game_arguments, 0, 1, 4, 1)
@@ -10565,7 +10588,7 @@ class AddGame(Gtk.Box, HiDpiMixin, HookEntriesMixin, LaunchArgumentsMixin, AddAp
         for label in (
             self.label_steam_user, self.label_steam_title, self.label_store_user, self.label_store_title,
             self.label_store_library, self.label_title, self.label_path, self.label_prefix,
-            self.label_shortcut, self.label_gpu, self.label_game_arguments,
+            self.label_shortcut, self.label_gpu, self.label_folder, self.label_game_arguments,
             self.grid_pre_launch.get_child_at(0, 0), self.grid_post_launch.get_child_at(0, 0),
         ):
             label.add_css_class("section-title")
