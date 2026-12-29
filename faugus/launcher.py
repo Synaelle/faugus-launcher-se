@@ -27,7 +27,7 @@ from faugus.config_manager import *
 from faugus.utils import *
 from faugus.steam_setup import *
 from faugus.ea_fix import *
-from faugus.folders import FoldersMixin
+from faugus.folders import FoldersMixin, GameFlowBox
 from faugus.core import github_api_headers, update_games_json, version_key
 from faugus.main_screen_nav import adjust_widget_value, carousel_move_coalesced, focus_bottom_bar_by_column, focus_flowbox_child, focus_top_bar, navigate_focus
 from faugus.tray_only import spawn as tray_only_spawn
@@ -821,6 +821,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
 
     def on_scale_factor_changed(self, window, pspec):
         self.lazy_images.reset()
+        self.refresh_folder_icons()
         self.render_carousel()
 
     def carousel_active(self):
@@ -2091,7 +2092,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
         self.auto_hide.keep_bottom_anchored(scroll_box.get_vadjustment())
         self.lazy_images.watch(scroll_box)
 
-        self.flowbox = Gtk.FlowBox()
+        self.flowbox = GameFlowBox()
         self.flowbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
         self.flowbox.connect("keynav-failed", self.on_flowbox_keynav_failed)
         self._last_flowbox_keyval = None
@@ -6265,7 +6266,6 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
             hbox.append(child.platform_badge)
 
             child.set_size_request(300, -1)
-            self.flowbox.set_homogeneous(True)
             child.set_valign(Gtk.Align.START)
             child.set_halign(Gtk.Align.FILL)
 
