@@ -13,6 +13,9 @@ FAUGUS_GAMES_JSON = PathManager.user_home('.config/faugus-launcher/games.json')
 
 
 def share_games():
+    # a link left by the time this launcher was named synaelle-launcher
+    if os.path.islink(FAUGUS_GAMES_JSON) and os.readlink(FAUGUS_GAMES_JSON) == PathManager.user_data('synaelle-launcher/games.json'):
+        os.unlink(FAUGUS_GAMES_JSON)
     if os.path.isdir(GOVERLAY_DIR) and not os.path.lexists(FAUGUS_GAMES_JSON):
         os.makedirs(os.path.dirname(FAUGUS_GAMES_JSON), exist_ok=True)
         os.symlink(GAMES_JSON, FAUGUS_GAMES_JSON)

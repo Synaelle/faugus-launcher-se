@@ -1,6 +1,6 @@
-# Synaelle Launcher
+# Faugus Launcher SE
 
-A fork of [Faugus Launcher](https://github.com/Faugus/faugus-launcher), a Linux launcher that runs Windows games with Proton and native Linux games.
+Synaelle's edition, a fork of [Faugus Launcher](https://github.com/Faugus/faugus-launcher), a Linux launcher that runs Windows games with Proton and native Linux games.
 
 ## Changes from Faugus
 
@@ -13,13 +13,13 @@ Everything else comes from Faugus, up to 29 December 2026.
 
 ## Install on Arch
 
-Download the package from the [latest release](https://github.com/Synaelle/synaelle-launcher/releases/latest), then install it.
+Download the package from the [latest release](https://github.com/Synaelle/faugus-launcher-se/releases/latest), then install it.
 
 ```bash
-sudo pacman -U synaelle-launcher-*.pkg.tar.zst
+sudo pacman -U faugus-launcher-se-*.pkg.tar.zst
 ```
 
-This replaces the `faugus-launcher` package. Your Faugus settings and games are copied on first start, and the originals are left alone.
+This replaces the `faugus-launcher` package, and `synaelle-launcher`, the name used up to 2.7.2.5. Your settings and games are copied on first start, and the originals are left alone.
 
 ## Versions
 

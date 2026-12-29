@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.Synaelle.synaelle-launcher</id>
-  <name>Synaelle Launcher</name>
+  <id>io.github.Synaelle.faugus-launcher-se</id>
+  <name>Faugus Launcher SE</name>
   <developer id="io.github.faugus">
     <name>Faugus</name>
   </developer>
   <summary>A lightweight and minimalist game launcher</summary>
-  <url type="homepage">https://github.com/Synaelle/synaelle-launcher</url>
+  <url type="homepage">https://github.com/Synaelle/faugus-launcher-se</url>
   <url type="donation">https://ko-fi.com/faugus</url>
-  <url type="bugtracker">https://github.com/Synaelle/synaelle-launcher/issues</url>
-  <url type="vcs-browser">https://github.com/Synaelle/synaelle-launcher</url>
+  <url type="bugtracker">https://github.com/Synaelle/faugus-launcher-se/issues</url>
+  <url type="vcs-browser">https://github.com/Synaelle/faugus-launcher-se</url>
   <project_license>MIT</project_license>
   <metadata_license>CC0-1.0</metadata_license>
   <branding>
@@ -17,7 +17,7 @@
     <color type="primary" scheme_preference="dark">#00334E</color>
   </branding>
   <description>
-    <p>Synaelle Launcher is a lightweight and minimalist game launcher.</p>
+    <p>Faugus Launcher SE is a lightweight and minimalist game launcher.</p>
     <p>Main Features:</p>
     <ul>
       <li>Play Windows games using Proton</li>
@@ -53,7 +53,7 @@
     <content_attribute id="drugs-alcohol">none</content_attribute>
     <content_attribute id="language-profanity">none</content_attribute>
   </content_rating>
-  <launchable type="desktop-id">io.github.Synaelle.synaelle-launcher.desktop</launchable>
+  <launchable type="desktop-id">io.github.Synaelle.faugus-launcher-se.desktop</launchable>
   <screenshots>
     <screenshot type="default">
       <image>https://raw.githubusercontent.com/Faugus/faugus-launcher/e9bb531/screenshots/main-showcase.png</image>

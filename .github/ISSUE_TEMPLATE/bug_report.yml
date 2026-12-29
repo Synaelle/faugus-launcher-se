@@ -1,14 +1,14 @@
 name: Bug report
-description: Report bugs in Synaelle Launcher only
+description: Report bugs in Faugus Launcher SE only
 body:
   - type: checkboxes
     id: checks
     attributes:
       label: Before submitting
       options:
-        - label: I'm using the latest version of Synaelle Launcher.
+        - label: I'm using the latest version of Faugus Launcher SE.
           required: true
-        - label: This bug is about Synaelle Launcher itself, not about a specific game, Proton or GPU drivers.
+        - label: This bug is about Faugus Launcher SE itself, not about a specific game, Proton or GPU drivers.
           required: true
   - type: input
     id: distro
@@ -35,7 +35,7 @@ body:
     id: logs
     attributes:
       label: Terminal logs
-      description: Run `synaelle-launcher` in a terminal, make the problem happen again and paste any errors here.
+      description: Run `faugus-launcher-se` in a terminal, make the problem happen again and paste any errors here.
       render: shell
   - type: textarea
     id: screenshots

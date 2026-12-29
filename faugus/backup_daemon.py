@@ -216,7 +216,7 @@ def list_game_prefixes_with_shortcuts():
 
 def send_desktop_notification(title, body):
     try:
-        icon = Gio.ThemedIcon.new("io.github.Synaelle.synaelle-launcher")
+        icon = Gio.ThemedIcon.new("io.github.Synaelle.faugus-launcher-se")
         notification = {
             "title": GLib.Variant("s", title),
             "body": GLib.Variant("s", body),
@@ -514,7 +514,7 @@ def backup_selection_from_config(config):
 
 
 def run_backup_with_notification(dest_path, prefixes, shortcuts=None, protons=None, games=None, progress=None, expected_bytes=0):
-    send_desktop_notification("Synaelle Launcher", _("Backup started"))
+    send_desktop_notification("Faugus Launcher SE", _("Backup started"))
     try:
         new_date = perform_backup(
             dest_path,
@@ -526,9 +526,9 @@ def run_backup_with_notification(dest_path, prefixes, shortcuts=None, protons=No
             expected_bytes=expected_bytes,
         )
     except BackupCancelled:
-        send_desktop_notification("Synaelle Launcher", _("Backup cancelled"))
+        send_desktop_notification("Faugus Launcher SE", _("Backup cancelled"))
         return None
-    send_desktop_notification("Synaelle Launcher", _("Backup completed"))
+    send_desktop_notification("Faugus Launcher SE", _("Backup completed"))
     return new_date
 
 
@@ -537,7 +537,7 @@ _MODULE_DAEMON_ARGS = [sys.executable, "-m", "faugus.backup_daemon", "--daemon"]
 
 def _daemon_autostart_exec_args():
     if IS_FLATPAK:
-        return ["flatpak", "run", f"--command={LAUNCHER_PATH}", "io.github.Synaelle.synaelle-launcher", "--daemon"]
+        return ["flatpak", "run", f"--command={LAUNCHER_PATH}", "io.github.Synaelle.faugus-launcher-se", "--daemon"]
     if LAUNCHER_MODULE_ARGS:
         return _MODULE_DAEMON_ARGS
     return [LAUNCHER_PATH, "--daemon"]
@@ -562,7 +562,7 @@ def _perform_scheduled_backup(config):
     free_bytes = get_free_space_bytes(expand_path(dest_dir))
     if free_bytes is not None and needed_bytes > free_bytes:
         send_desktop_notification(
-            "Synaelle Launcher",
+            "Faugus Launcher SE",
             _("Backup failed: not enough disk space ({} needed, {} available).").format(
                 format_size(needed_bytes), format_size(free_bytes)),
         )
@@ -586,7 +586,7 @@ def _run_scheduled_backup_if_due(config):
         try:
             _perform_scheduled_backup(config)
         except Exception:
-            send_desktop_notification("Synaelle Launcher", _("Backup failed."))
+            send_desktop_notification("Faugus Launcher SE", _("Backup failed."))
             suppress_immediate_auto_backup(config)
 
     run_in_background(worker)
@@ -781,7 +781,7 @@ def daemon_mode():
                 if should_run_backup(config):
                     _perform_scheduled_backup(config)
             except Exception:
-                send_desktop_notification("Synaelle Launcher", _("Backup failed."))
+                send_desktop_notification("Faugus Launcher SE", _("Backup failed."))
                 suppress_immediate_auto_backup(config)
         time.sleep(5)
 

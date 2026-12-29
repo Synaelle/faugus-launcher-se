@@ -241,7 +241,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
     _store_login_open = False
 
     def __init__(self, app):
-        super().__init__(application=app, title="Synaelle Launcher")
+        super().__init__(application=app, title="Faugus Launcher SE")
         apply_titlebar_preference(self)
         self.add_css_class("main-window")
         self.connect("close-request", self.on_close)
@@ -250,7 +250,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
         self.lazy_images = LazyImages(self)
         self.auto_hide = AutoHide(self)
         self.connect("notify::scale-factor", self.on_scale_factor_changed)
-        print(f"Synaelle Launcher {VERSION}")
+        print(f"Faugus Launcher SE {VERSION}")
 
         self.fullscreen_activated = False
         self.system_tray = False
@@ -5909,7 +5909,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
         base_gameid = title_formatted
         title_formatted = unique_gameid(base_gameid, self._existing_gameids())
         if title_formatted != base_gameid:
-            print(f"Synaelle Launcher: game ID '{base_gameid}' already in use, assigned '{title_formatted}'")
+            print(f"Faugus Launcher SE: game ID '{base_gameid}' already in use, assigned '{title_formatted}'")
 
         icon = game.icon
         new_icon = f"{ICONS_DIR}/{title_formatted}.png"
@@ -6740,14 +6740,14 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
         return valid
 
     def manage_autostart_file(self, autostart_enabled, minimized_startup_enabled):
-        autostart_path = PathManager.user_home('.config/autostart/synaelle-launcher.desktop')
+        autostart_path = PathManager.user_home('.config/autostart/faugus-launcher-se.desktop')
         os.makedirs(os.path.dirname(autostart_path), exist_ok=True)
 
         if autostart_enabled:
             hide_arg = " --hide" if minimized_startup_enabled else ""
             if IS_FLATPAK:
-                exec_cmd = "flatpak run io.github.Synaelle.synaelle-launcher"
-                icon = "io.github.Synaelle.synaelle-launcher"
+                exec_cmd = "flatpak run io.github.Synaelle.faugus-launcher-se"
+                icon = "io.github.Synaelle.faugus-launcher-se"
             else:
                 exec_cmd = f"{LAUNCHER_PATH} {LAUNCHER_MODULE_ARGS}"
                 icon = "faugus-launcher"
@@ -6760,7 +6760,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
                     f"Exec={exec_cmd}{hide_arg}\n"
                     f"Icon={icon}\n"
                     "Categories=Game;\n"
-                    "StartupWMClass=synaelle-launcher\n"
+                    "StartupWMClass=faugus-launcher-se\n"
                 )
         else:
             if os.path.exists(autostart_path):
@@ -7356,7 +7356,7 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
             base_gameid = format_title(title)
             title_formatted = unique_gameid(base_gameid, self._existing_gameids())
             if title_formatted != base_gameid:
-                print(f"Synaelle Launcher: game ID '{base_gameid}' already in use, assigned '{title_formatted}'")
+                print(f"Faugus Launcher SE: game ID '{base_gameid}' already in use, assigned '{title_formatted}'")
 
             addapp_bat = f"{os.path.dirname(expand_path(path))}/faugus-{title_formatted}.bat"
 
@@ -7915,10 +7915,10 @@ class Main(Gtk.ApplicationWindow, HiDpiMixin, FoldersMixin):
                 if IS_FLATPAK:
                     if IS_STEAM_FLATPAK:
                         exe = '"flatpak-spawn"'
-                        launch_options = f'--host flatpak run --command=/app/bin/synaelle-launcher io.github.Synaelle.synaelle-launcher --game {game.gameid}'
+                        launch_options = f'--host flatpak run --command=/app/bin/faugus-launcher-se io.github.Synaelle.faugus-launcher-se --game {game.gameid}'
                     else:
                         exe = '"flatpak"'
-                        launch_options = f'run --command=/app/bin/synaelle-launcher io.github.Synaelle.synaelle-launcher --game {game.gameid}'
+                        launch_options = f'run --command=/app/bin/faugus-launcher-se io.github.Synaelle.faugus-launcher-se --game {game.gameid}'
                 else:
                     if IS_STEAM_FLATPAK:
                         exe = '"flatpak-spawn"'
@@ -8513,7 +8513,7 @@ class Settings(Gtk.Box):
         about_icon = Gtk.Image.new_from_gicon(Gio.FileIcon.new(Gio.File.new_for_path(FAUGUS_PNG)))
         about_icon.set_pixel_size(96)
         about_icon.set_margin_bottom(6)
-        about_title = Gtk.Label(label="Synaelle Launcher")
+        about_title = Gtk.Label(label="Faugus Launcher SE")
         about_title.add_css_class("about-title")
         about_summary = Gtk.Label(label=_("A lightweight and minimalist game launcher"))
         about_summary.add_css_class("about-summary")
@@ -8523,8 +8523,8 @@ class Settings(Gtk.Box):
         about_summary.set_margin_top(6)
         about_links = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10, halign=Gtk.Align.CENTER)
         about_links.set_margin_top(18)
-        about_links.append(link_button("GitHub", "https://github.com/Synaelle/synaelle-launcher"))
-        about_links.append(link_button(_("Report a Bug"), "https://github.com/Synaelle/synaelle-launcher/issues"))
+        about_links.append(link_button("GitHub", "https://github.com/Synaelle/faugus-launcher-se"))
+        about_links.append(link_button(_("Report a Bug"), "https://github.com/Synaelle/faugus-launcher-se/issues"))
         about_links.append(link_button("Discord", "https://discord.gg/WMYtXdkDy9"))
         grid_page_about = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
         for widget in (about_icon, about_title, label_version, about_summary, about_links):

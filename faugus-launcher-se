@@ -2,7 +2,7 @@
 
 SCRIPT_DIR=$(dirname -- "$(readlink -f -- "$0")")
 # the package keeps the faugus module in share, away from the folder of one Python version
-export PYTHONPATH="$SCRIPT_DIR:${SCRIPT_DIR%/*}/share/synaelle-launcher${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$SCRIPT_DIR:${SCRIPT_DIR%/*}/share/faugus-launcher-se${PYTHONPATH:+:$PYTHONPATH}"
 if [ -d "$SCRIPT_DIR/assets/icons" ]; then
 	export XDG_DATA_DIRS="$SCRIPT_DIR/assets:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 fi

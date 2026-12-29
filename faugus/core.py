@@ -569,7 +569,7 @@ def load_json_file_or_none(filepath):
     except FileNotFoundError:
         return []
     except (json.JSONDecodeError, OSError) as e:
-        print(f"Synaelle Launcher: refusing to touch {filepath}, failed to read it ({e})")
+        print(f"Faugus Launcher SE: refusing to touch {filepath}, failed to read it ({e})")
         return None
 
 

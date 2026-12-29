@@ -13,14 +13,14 @@ from gi.repository import Gtk, GLib
 from faugus.utils import *
 from faugus.config_manager import *
 
-GLib.set_prgname("io.github.Synaelle.synaelle-launcher")
+GLib.set_prgname("io.github.Synaelle.faugus-launcher-se")
 
 _ = setup_gettext('faugus-launcher')
 
 
 class CreateShortcut(Gtk.ApplicationWindow, HiDpiMixin, HookEntriesMixin, LaunchArgumentsMixin, AddAppMixin, LosslessMixin):
     def __init__(self, file_path):
-        super().__init__(title="Synaelle Launcher")
+        super().__init__(title="Faugus Launcher SE")
         self.file_path = expand_path(file_path)
         self.set_resizable(False)
 
@@ -388,7 +388,7 @@ def main():
         theme_engine,
     )
 
-    app = Gtk.Application(application_id="io.github.Synaelle.synaelle-launcher")
+    app = Gtk.Application(application_id="io.github.Synaelle.faugus-launcher-se")
 
     def on_activate(app):
         win = CreateShortcut(exec_path)

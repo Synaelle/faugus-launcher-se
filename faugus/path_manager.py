@@ -9,14 +9,14 @@ from pathlib import Path
 
 IS_FLATPAK = 'FLATPAK_ID' in os.environ or os.path.exists('/.flatpak-info')
 APPIMAGE_PATH = os.environ.get('APPIMAGE')
-APP_ID = 'io.github.Synaelle.synaelle-launcher'
+APP_ID = 'io.github.Synaelle.faugus-launcher-se'
 TRAY_BUS_NAME = f'{APP_ID}.Tray'
 
 if IS_FLATPAK:
     os.environ.setdefault('AURELIA_DAEMON_SOCKET', os.path.join(os.environ.get('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}'), 'app', APP_ID, 'aurelia.sock'))
     os.environ.setdefault('AURELIA_NO_SPAWN', '1')
 
-TRAY_OBJECT_PATH = '/io/github/Synaelle/synaelle_launcher/Tray'
+TRAY_OBJECT_PATH = '/io/github/Synaelle/faugus_launcher_se/Tray'
 TRAY_INTERFACE = 'io.github.Synaelle.Tray'
 
 FAUGUS_SOURCE_ROOT = str(Path(__file__).resolve().parent.parent)
@@ -145,15 +145,16 @@ class PathManager:
 
 
 def import_faugus_data():
-    folders = [
-        (locate('faugus-launcher'), locate('synaelle-launcher'))
-        for locate in (PathManager.user_data, PathManager.user_state, PathManager.user_config)
-    ]
+    locations = (PathManager.user_data, PathManager.user_state, PathManager.user_config)
+    # the first releases were named synaelle-launcher
+    renamed = os.path.isdir(PathManager.user_data('synaelle-launcher'))
+    previous = 'synaelle-launcher' if renamed else 'faugus-launcher'
+    folders = [(locate(previous), locate('faugus-launcher-se')) for locate in locations]
     for old, new in folders:
         if os.path.exists(new) or not os.path.isdir(old):
             continue
         # copied beside the target and renamed, so a copy cut short is never taken for a finished one
-        temp = tempfile.mkdtemp(prefix='synaelle-launcher-import-', dir=os.path.dirname(new))
+        temp = tempfile.mkdtemp(prefix='faugus-launcher-se-import-', dir=os.path.dirname(new))
         try:
             shutil.copytree(old, temp, symlinks=True, dirs_exist_ok=True)
             for path in Path(temp).glob('*.json'):
@@ -195,53 +196,53 @@ LSFGVK_NATIVE_PATHS = [
 _LSFGVK_CANDIDATES = LSFGVK_FLATPAK_PATHS if IS_FLATPAK else LSFGVK_NATIVE_PATHS
 LSFGVK_PATH = next((p for p in _LSFGVK_CANDIDATES if p.exists()), _LSFGVK_CANDIDATES[-1])
 
-FAUGUS_PNG = PathManager.get_icon('io.github.Synaelle.synaelle-launcher.svg') if IS_FLATPAK else PathManager.get_icon('faugus-launcher.svg')
+FAUGUS_PNG = PathManager.get_icon('io.github.Synaelle.faugus-launcher-se.svg') if IS_FLATPAK else PathManager.get_icon('faugus-launcher.svg')
 
 FAUGUS_PNG_RASTER = PathManager.get_asset('faugus-launcher-raster.png')
-COVERS_DIR = PathManager.user_data('synaelle-launcher/covers')
-BANNERS_DIR = PathManager.user_data('synaelle-launcher/banners')
-BACKUP_DIR = PathManager.user_data("synaelle-launcher/games-backup")
+COVERS_DIR = PathManager.user_data('faugus-launcher-se/covers')
+BANNERS_DIR = PathManager.user_data('faugus-launcher-se/banners')
+BACKUP_DIR = PathManager.user_data("faugus-launcher-se/games-backup")
 FAUGUS_MONO_ICON = PathManager.get_icon('faugus-mono.svg')
-EAC_DIR = PathManager.user_data("synaelle-launcher/components/eac")
-BE_DIR = PathManager.user_data("synaelle-launcher/components/be")
-DOWNLOAD_DIR = PathManager.user_data('synaelle-launcher/components')
-VOICES_DIR = PathManager.user_data('synaelle-launcher/voices')
-SHORTCUT_ICONS_DIR = PathManager.user_data('synaelle-launcher/icons-nolauncher')
-FAUGUS_LAUNCHER_DIR = PathManager.user_config('synaelle-launcher')
+EAC_DIR = PathManager.user_data("faugus-launcher-se/components/eac")
+BE_DIR = PathManager.user_data("faugus-launcher-se/components/be")
+DOWNLOAD_DIR = PathManager.user_data('faugus-launcher-se/components')
+VOICES_DIR = PathManager.user_data('faugus-launcher-se/voices')
+SHORTCUT_ICONS_DIR = PathManager.user_data('faugus-launcher-se/icons-nolauncher')
+FAUGUS_LAUNCHER_DIR = PathManager.user_config('faugus-launcher-se')
 PREFIXES_DIR = PathManager.user_home('Faugus')
-CONFIG_FILE_DIR = PathManager.user_config('synaelle-launcher/config.json')
-LOGS_DIR = PathManager.user_data('synaelle-launcher/logs')
-ENVAR_DIR = PathManager.user_config('synaelle-launcher/envar.json')
-GAMES_JSON = PathManager.user_data('synaelle-launcher/games.json')
-PRESETS_FILE = PathManager.user_data('synaelle-launcher/presets.json')
-LATEST_GAMES = PathManager.user_state('synaelle-launcher/latest-games.json')
-RECENT_RUN_FILES = PathManager.user_state('synaelle-launcher/recent-run-files.json')
-STEAM_LIBRARIES = PathManager.user_state('synaelle-launcher/steam-libraries.json')
-CATEGORIES_FILE = PathManager.user_data('synaelle-launcher/categories.json')
-OPEN_FOLDERS = PathManager.user_state('synaelle-launcher/open-folders.json')
-CUSTOM_ORDER = PathManager.user_data('synaelle-launcher/custom-order.json')
-FAUGUS_LAUNCHER_SHARE_DIR = PathManager.user_data('synaelle-launcher')
-FAUGUS_LAUNCHER_STATE_DIR = PathManager.user_state('synaelle-launcher')
-FAUGUS_TEMP = PathManager.user_state('synaelle-launcher/faugus_temp')
-RUNNING_GAMES = PathManager.user_state('synaelle-launcher/running-games.json')
-FILECHOOSER_FOLDERS_FILE = PathManager.user_state('synaelle-launcher/filechooser_folders.json')
-ICONS_DIR = PathManager.user_data('synaelle-launcher/icons')
+CONFIG_FILE_DIR = PathManager.user_config('faugus-launcher-se/config.json')
+LOGS_DIR = PathManager.user_data('faugus-launcher-se/logs')
+ENVAR_DIR = PathManager.user_config('faugus-launcher-se/envar.json')
+GAMES_JSON = PathManager.user_data('faugus-launcher-se/games.json')
+PRESETS_FILE = PathManager.user_data('faugus-launcher-se/presets.json')
+LATEST_GAMES = PathManager.user_state('faugus-launcher-se/latest-games.json')
+RECENT_RUN_FILES = PathManager.user_state('faugus-launcher-se/recent-run-files.json')
+STEAM_LIBRARIES = PathManager.user_state('faugus-launcher-se/steam-libraries.json')
+CATEGORIES_FILE = PathManager.user_data('faugus-launcher-se/categories.json')
+OPEN_FOLDERS = PathManager.user_state('faugus-launcher-se/open-folders.json')
+CUSTOM_ORDER = PathManager.user_data('faugus-launcher-se/custom-order.json')
+FAUGUS_LAUNCHER_SHARE_DIR = PathManager.user_data('faugus-launcher-se')
+FAUGUS_LAUNCHER_STATE_DIR = PathManager.user_state('faugus-launcher-se')
+FAUGUS_TEMP = PathManager.user_state('faugus-launcher-se/faugus_temp')
+RUNNING_GAMES = PathManager.user_state('faugus-launcher-se/running-games.json')
+FILECHOOSER_FOLDERS_FILE = PathManager.user_state('faugus-launcher-se/filechooser_folders.json')
+ICONS_DIR = PathManager.user_data('faugus-launcher-se/icons')
 PROTON_CACHYOS = PathManager.system_data('steam/compatibilitytools.d/proton-cachyos-slr/')
-UMU_RUN = PathManager.user_data('synaelle-launcher/umu-run')
-AURELIA = PathManager.user_data('synaelle-launcher/aurelia')
+UMU_RUN = PathManager.user_data('faugus-launcher-se/umu-run')
+AURELIA = PathManager.user_data('faugus-launcher-se/aurelia')
 os.environ.setdefault('AURELIA_DAEMON_IDLE_TIMEOUT', '1')
-LEGENDARY = PathManager.user_data('synaelle-launcher/legendary')
-LEGENDARY_CONFIG = PathManager.user_config('synaelle-launcher/legendary')
+LEGENDARY = PathManager.user_data('faugus-launcher-se/legendary')
+LEGENDARY_CONFIG = PathManager.user_config('faugus-launcher-se/legendary')
 os.environ['LEGENDARY_CONFIG_PATH'] = LEGENDARY_CONFIG
-GOGDL = PathManager.user_data('synaelle-launcher/gogdl')
-FAKE_EPIC_EXE = PathManager.user_data('synaelle-launcher/EpicGamesLauncher.exe')
-GOG_CONFIG = PathManager.user_config('synaelle-launcher/gog')
-GOG_REDIST = PathManager.user_data('synaelle-launcher/gog-redist')
-SAVES_STATE = PathManager.user_state('synaelle-launcher/saves.json')
+GOGDL = PathManager.user_data('faugus-launcher-se/gogdl')
+FAKE_EPIC_EXE = PathManager.user_data('faugus-launcher-se/EpicGamesLauncher.exe')
+GOG_CONFIG = PathManager.user_config('faugus-launcher-se/gog')
+GOG_REDIST = PathManager.user_data('faugus-launcher-se/gog-redist')
+SAVES_STATE = PathManager.user_state('faugus-launcher-se/saves.json')
 os.environ['GOGDL_CONFIG_PATH'] = GOG_CONFIG
-LAZYPEON = PathManager.user_data('synaelle-launcher/lazypeon')
-BNET_HELPER = PathManager.user_data('synaelle-launcher/openbnet-gamelogin.exe')
-BNET_CONFIG = PathManager.user_config('synaelle-launcher/battlenet')
+LAZYPEON = PathManager.user_data('faugus-launcher-se/lazypeon')
+BNET_HELPER = PathManager.user_data('faugus-launcher-se/openbnet-gamelogin.exe')
+BNET_CONFIG = PathManager.user_config('faugus-launcher-se/battlenet')
 os.environ['LAZYPEON_CONFIG_PATH'] = BNET_CONFIG
 COMPATIBILITY_DIR = Path(PathManager.get_compatibilitytools())
 COMPATIBILITY_DIRS = [Path(p) for p in PathManager.get_compatibilitytools_dirs()]
@@ -259,7 +260,7 @@ if APPIMAGE_PATH:
     LAUNCHER_PATH = APPIMAGE_PATH
     LAUNCHER_MODULE_ARGS = ""
 else:
-    LAUNCHER_PATH = PathManager.find_binary('synaelle-launcher')
+    LAUNCHER_PATH = PathManager.find_binary('faugus-launcher-se')
     if LAUNCHER_PATH:
         LAUNCHER_MODULE_ARGS = ""
     else:

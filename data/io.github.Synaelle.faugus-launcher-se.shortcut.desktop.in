@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Create Shortcut with Faugus Launcher SE
+Name[pt_BR]=Criar Atalho com Faugus Launcher SE
+Name[it]=Crea Scorciatoia con Faugus Launcher SE
+Name[ru]=Создать ярлык с помощью Faugus Launcher SE
+Exec=faugus-launcher-se --shortcut %f
+MimeType=application/x-ms-dos-executable;application/x-msi;application/x-ms-shortcut;application/x-bat;text/x-ms-regedit
+Icon=@ICON@
+NoDisplay=true

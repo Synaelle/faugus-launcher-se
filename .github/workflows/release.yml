@@ -72,5 +72,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v$VERSION" "packaging/arch/synaelle-launcher-$VERSION-1-any.pkg.tar.zst" \
+          gh release create "v$VERSION" "packaging/arch/faugus-launcher-se-$VERSION-1-any.pkg.tar.zst" \
             --target "$GITHUB_SHA" --title "$VERSION" --notes-file /tmp/notes.md

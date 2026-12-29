@@ -16,7 +16,7 @@ subdir('data')
 subdir('faugus')
 
 install_data(
-  'synaelle-launcher',
+  'faugus-launcher-se',
   install_mode: 'rwxr-xr-x',
   install_dir: get_option('bindir'),
 )

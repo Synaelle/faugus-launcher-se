@@ -25,7 +25,7 @@ jobs:
       - name: Update screenshot commit refs for changed files
         id: update
         run: |
-          METAINFO="data/io.github.Synaelle.synaelle-launcher.metainfo.xml"
+          METAINFO="data/io.github.Synaelle.faugus-launcher-se.metainfo.xml"
           SHORT_SHA=$(git rev-parse --short HEAD)
 
           if [ "${{ github.event_name }}" = "push" ]; then
@@ -63,7 +63,7 @@ jobs:
       - name: Commit if metainfo.xml actually changed
         if: steps.update.outputs.changed == 'true'
         run: |
-          METAINFO="data/io.github.Synaelle.synaelle-launcher.metainfo.xml"
+          METAINFO="data/io.github.Synaelle.faugus-launcher-se.metainfo.xml"
           if git diff --quiet -- "$METAINFO"; then
             echo "No metainfo.xml changes, nothing to commit."
             exit 0
