@@ -11,9 +11,9 @@ license=('MIT')
 depends=('python-gobject' 'python-requests' 'python-pillow' 'python-vdf' 'python-psutil' 'python-qrcode' 'icoextract' 'gtk4' 'libadwaita' 'libmanette' 'webkitgtk-6.0')
 makedepends=('git' 'meson' 'gettext')
 provides=("faugus-launcher=${pkgver%%.r*}")
-conflicts=('faugus-launcher' 'synaelle-launcher')
+conflicts=('faugus-launcher' 'synaelle-launcher<3')
 # the name of the releases up to 2.7.2.5
-replaces=('synaelle-launcher')
+replaces=('synaelle-launcher<3')
 # built from the last commit of the repository this file is in
 source=("${pkgname}::git+file://$(git rev-parse --show-toplevel)")
 sha256sums=('SKIP')
