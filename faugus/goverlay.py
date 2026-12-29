@@ -41,11 +41,15 @@ def set_profile_enabled(profile, enabled):
         config.write(file, space_around_delimiters=False)
 
 
+def own_bgmod(title):
+    path = os.path.join(profile_dir(title), 'bgmod')
+    return path if os.path.exists(path) else None
+
+
 def wrapper(title, choice):
-    profile = profile_dir(title)
-    own = os.path.join(profile, 'bgmod')
-    if os.path.exists(own):
-        set_profile_enabled(profile, choice == 'game')
+    own = own_bgmod(title)
+    if own:
+        set_profile_enabled(os.path.dirname(own), choice == 'game')
         if choice == 'game':
             return own
     return BGMOD if os.path.exists(BGMOD) else None

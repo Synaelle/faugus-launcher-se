@@ -942,6 +942,16 @@ class IdComboBox(Gtk.DropDown):
         self._store.append(text)
         self._suppress = False
 
+    def set_text(self, id_, text):
+        index = self._ids.index(id_)
+        if self._store.get_string(index) == text:
+            return
+        selected = self.get_selected()
+        self._suppress = True
+        self._store.splice(index, 1, [text])
+        self.set_selected(selected)
+        self._suppress = False
+
     def append_separator(self):
         add_css_once(
             "separator_combo_row",

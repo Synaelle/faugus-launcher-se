@@ -28,7 +28,7 @@ from faugus.utils import *
 from faugus.steam_setup import *
 from faugus.ea_fix import *
 from faugus.folders import FoldersMixin, GameFlowBox
-from faugus.goverlay import BGMOD, share_games
+from faugus.goverlay import BGMOD, own_bgmod, share_games
 from faugus.core import github_api_headers, update_games_json, version_key
 from faugus.main_screen_nav import adjust_widget_value, carousel_move_coalesced, focus_bottom_bar_by_column, focus_flowbox_child, focus_top_bar, navigate_focus
 from faugus.tray_only import spawn as tray_only_spawn
@@ -10221,6 +10221,7 @@ class AddGame(Gtk.Box, HiDpiMixin, HookEntriesMixin, LaunchArgumentsMixin, AddAp
         if not os.path.exists(BGMOD):
             self.combobox_goverlay.set_sensitive(False)
             self.combobox_goverlay.set_tooltip_text(_("GOverlay not found"))
+        self.combobox_goverlay.connect("map", self.on_goverlay_mapped)
 
         self.label_folder = Gtk.Label(label=_("Folder"), halign=Gtk.Align.START)
         self.combobox_folder = IdComboBox()
@@ -10709,6 +10710,19 @@ class AddGame(Gtk.Box, HiDpiMixin, HookEntriesMixin, LaunchArgumentsMixin, AddAp
 
         shutil.copyfile(icon_path, os.path.expanduser(self.icon_temp))
         self.refresh_icon_preview()
+
+    def on_goverlay_mapped(self, combobox):
+        self.refresh_goverlay_choice()
+        # the configuration may be made in GOverlay while this window is open
+        if not getattr(self, "_goverlay_watched", False):
+            self._goverlay_watched = True
+            weak_self = weakref.ref(self)
+            combobox.get_root().connect(
+                "notify::is-active", lambda window, _pspec: window.is_active() and weak_self() and weak_self().refresh_goverlay_choice())
+
+    def refresh_goverlay_choice(self):
+        missing = os.path.exists(BGMOD) and not own_bgmod(self.entry_title.get_text())
+        self.combobox_goverlay.set_text("game", _("This game (not set up)") if missing else _("This game"))
 
     def tab_button(self, name):
         return self.tab_button_widgets[self.tab_names.index(name)]
